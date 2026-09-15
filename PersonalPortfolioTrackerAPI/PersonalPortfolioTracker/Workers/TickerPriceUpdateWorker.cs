@@ -46,25 +46,80 @@ public class TickerPriceUpdateWorker : BackgroundService
 
     private async Task UpdateStocksAsync(List<Tickers> activeTickers)
     {
-        var stocks = activeTickers.Where(t => t.TickerType?.Code.ToUpper() == TickerTypeConstants.STOCK).ToList();
-        if (!stocks.Any()) return;
+        var stocks = activeTickers
+            .Where(t =>
+                t.TickerType?.Code.ToUpperInvariant() ==
+                TickerTypeConstants.STOCK)
+            .ToList();
 
-        var symbols = string.Join(",", stocks.Select(t => t.Symbol));
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        if (!stocks.Any())
+            return;
+
+        var symbols = string.Join(
+            ",",
+            stocks.Select(t => t.Symbol)
+        );
+
+        using var cts =
+            new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
         try
         {
-            var url = $"https://bgapidatafeed.vps.com.vn/getliststockdata/{symbols}";
-            var quotes = await _httpClient.GetFromJsonAsync<List<VpsStockData>>(url, cts.Token);
-            if (quotes != null)
+            var url =
+                $"https://bgapidatafeed.vps.com.vn/getliststockdata/{symbols}";
+
+            var quotes =
+                await _httpClient.GetFromJsonAsync<List<VpsStockData>>(
+                    url,
+                    cts.Token
+                );
+
+            if (quotes == null || quotes.Count == 0)
             {
-                foreach (var ticker in stocks)
+                _logger.LogWarning(
+                    "[VPS] Empty stock-price response."
+                );
+
+                return;
+            }
+
+            var updatedCount = 0;
+
+            foreach (var ticker in stocks)
+            {
+                var quote = quotes.FirstOrDefault(q =>
+                    string.Equals(
+                        q.Symbol,
+                        ticker.Symbol,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                );
+
+                if (quote?.LastPrice > 0)
                 {
-                    var quote = quotes.FirstOrDefault(q => q.Symbol.Equals(ticker.Symbol, StringComparison.OrdinalIgnoreCase));
-                    if (quote?.LastPrice > 0) { ticker.MarketPrice = quote.LastPrice * 1000; ticker.UpdatedAt = VietnamTime.Now(); }
+                    ticker.MarketPrice =
+                        quote.LastPrice * 1000;
+
+                    ticker.UpdatedAt =
+                        VietnamTime.Now();
+
+                    ++updatedCount;
                 }
             }
+
+            _logger.LogInformation(
+                "[VPS] Loaded market prices successfully. Updated {UpdatedCount}/{TotalCount} tickers.",
+                updatedCount,
+                stocks.Count
+            );
         }
-        catch (Exception e) { _logger.LogWarning($"[SKIP] VPS API: {e.Message}"); }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "[FAIL] VPS market-data API error."
+            );
+        }
     }
 
     private async Task UpdateCryptosAsync(List<Tickers> activeTickers)
@@ -72,17 +127,15 @@ public class TickerPriceUpdateWorker : BackgroundService
         var cryptos = activeTickers
             .Where(t =>
                 t.TickerType != null &&
-                t.TickerType.Code.ToUpper() == TickerTypeConstants.CRYPTO)
+                t.TickerType.Code.ToUpperInvariant() == TickerTypeConstants.CRYPTO)
             .ToList();
 
         if (!cryptos.Any())
             return;
 
-        const string url =
-            "https://data-api.binance.vision/api/v3/ticker/price";
+        const string url = "https://data-api.binance.vision/api/v3/ticker/price";
 
-        using var cts =
-            new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 
         try
         {
@@ -107,6 +160,8 @@ public class TickerPriceUpdateWorker : BackgroundService
                     q => q.Price,
                     StringComparer.OrdinalIgnoreCase
                 );
+
+            var updatedCount = 0;
 
             foreach (var ticker in cryptos)
             {
@@ -142,12 +197,14 @@ public class TickerPriceUpdateWorker : BackgroundService
                 ticker.MarketPrice = price;
                 ticker.UpdatedAt = VietnamTime.Now();
 
-                _logger.LogInformation(
-                    "[BINANCE] Updated {Symbol} to {Price}",
-                    symbol,
-                    price
-                );
+                ++updatedCount;
             }
+
+            _logger.LogInformation(
+                "[BINANCE] Loaded market prices successfully. Updated {UpdatedCount}/{TotalCount} tickers.",
+                updatedCount,
+                cryptos.Count
+            );
         }
         catch (Exception ex)
         {
