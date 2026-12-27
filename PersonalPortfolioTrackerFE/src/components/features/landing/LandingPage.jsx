@@ -23,6 +23,8 @@ import AccountMobileImg from "../../../assets/landing/AccountMobile.png";
 import MarketMobileImg from "../../../assets/landing/MarketMobile.png";
 import TransactionMobileImg from "../../../assets/landing/TransactionMobile.png";
 
+const portfolioDomain = import.meta.env.VITE_PORTFOLIO_DOMAIN?.trim() || "nnthienphuc.com";
+
 const translations = {
   en: {
     navbar: {
@@ -735,12 +737,12 @@ export default function LandingPage() {
                     <p>
                       {text.appInfo.websiteLabel}{" "}
                       <a
-                        href="https://nnthienphuc.me"
+                        href={`https://${portfolioDomain}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-pink-400 transition-colors hover:text-pink-300"
                       >
-                        nnthienphuc.me
+                        {portfolioDomain}
                       </a>
                     </p>
 
