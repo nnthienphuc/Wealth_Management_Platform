@@ -22,8 +22,11 @@ import HoldingMobileImg from "../../../assets/landing/HoldingMobile.png";
 import AccountMobileImg from "../../../assets/landing/AccountMobile.png";
 import MarketMobileImg from "../../../assets/landing/MarketMobile.png";
 import TransactionMobileImg from "../../../assets/landing/TransactionMobile.png";
+import zaloQr from "../../../assets/landing/zalo-qr.jpg";
 
 const portfolioDomain = import.meta.env.VITE_PORTFOLIO_DOMAIN?.trim() || "nnthienphuc.com";
+const portfolioUrl = `https://${portfolioDomain}`;
+const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || "contact@nnthienphuc.com";
 
 const translations = {
   en: {
@@ -134,7 +137,7 @@ const translations = {
       refreshNote:
         "Prices are refreshed approximately every two minutes when the upstream data services are available.",
 
-      disclaimerTitle: "Disclaimer & Contact",
+      disclaimerTitle: "Disclaimer",
       disclaimer1:
         "Market information may be delayed, unavailable, incomplete, or inaccurate. This platform is provided solely for users to track their personal portfolios and access information for reference. The displayed content does not constitute investment, financial, legal, or tax advice.",
 
@@ -147,9 +150,11 @@ const translations = {
       disclaimer4:
         "Users are solely responsible for their use of the platform and for any decisions made based on the displayed information. The developer is not responsible for losses resulting from the use of, or reliance on, this information.",
 
-      contactTitle: "Developer Contact",
-      websiteLabel: "Website:",
-      emailLabel: "Email:",
+      contactTitle: "Get in touch",
+      contactForm: "Write a message",
+      zaloTitle: "Chat via Zalo",
+      zaloDescription: "Scan the QR code to start a chat.",
+      zaloQrAlt: "Zalo QR code for Nguyễn Ngọc Thiên Phúc",
     },
 
     footer: {
@@ -272,7 +277,7 @@ const translations = {
       refreshNote:
         "Giá được cập nhật khoảng hai phút một lần khi các dịch vụ cung cấp dữ liệu bên ngoài hoạt động bình thường.",
 
-      disclaimerTitle: "Miễn trừ trách nhiệm và Liên hệ",
+      disclaimerTitle: "Miễn trừ trách nhiệm",
       disclaimer1:
         "Thông tin thị trường có thể bị chậm, gián đoạn, thiếu hoặc không chính xác. Nền tảng này chỉ được cung cấp để người dùng tự theo dõi danh mục tài sản cá nhân và tham khảo thông tin. Nội dung hiển thị không phải là tư vấn đầu tư, tài chính, pháp lý hoặc thuế.",
 
@@ -286,8 +291,10 @@ const translations = {
         "Người dùng tự chịu trách nhiệm về việc sử dụng nền tảng và mọi quyết định được đưa ra dựa trên thông tin hiển thị. Nhà phát triển không chịu trách nhiệm đối với tổn thất phát sinh từ việc sử dụng hoặc dựa vào các thông tin này.",
 
       contactTitle: "Liên hệ nhà phát triển",
-      websiteLabel: "Website:",
-      emailLabel: "Email:",
+      contactForm: "Gửi tin nhắn",
+      zaloTitle: "Trò chuyện qua Zalo",
+      zaloDescription: "Quét mã QR để bắt đầu trò chuyện.",
+      zaloQrAlt: "Mã QR Zalo của Nguyễn Ngọc Thiên Phúc",
     },
 
     footer: {
@@ -725,41 +732,61 @@ export default function LandingPage() {
                 <p>{text.appInfo.disclaimer2}</p>
                 <p>{text.appInfo.disclaimer3}</p>
                 <p>{text.appInfo.disclaimer4}</p>
-
-                <div className="border-t border-slate-700/50 pt-4">
-                  <p className="mb-2 font-bold text-slate-200">
-                    {text.appInfo.contactTitle}
-                  </p>
-
-                  <div className="space-y-1">
-                    <p className="text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
-
-                    <p>
-                      {text.appInfo.websiteLabel}{" "}
-                      <a
-                        href={`https://${portfolioDomain}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-pink-400 transition-colors hover:text-pink-300"
-                      >
-                        {portfolioDomain}
-                      </a>
-                    </p>
-
-                    <p>
-                      {text.appInfo.emailLabel}{" "}
-                      <a
-                        href="mailto:nnthienphuc@gmail.com"
-                        className="text-pink-400 transition-colors hover:text-pink-300"
-                      >
-                        nnthienphuc@gmail.com
-                      </a>
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
+
+          <section
+            id="contact"
+            aria-labelledby="contact-title"
+            className="mt-6 grid scroll-mt-28 gap-6 rounded-2xl border border-slate-700/50 bg-slate-800/40 p-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+          >
+            <div className="min-w-0">
+              <h4 id="contact-title" className="mb-3 text-lg font-bold text-white">
+                {text.appInfo.contactTitle}
+              </h4>
+              <p className="text-sm text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <a href={`mailto:${contactEmail}`} className="break-all text-pink-400 hover:text-pink-300 hover:underline">
+                  {contactEmail}
+                </a>
+                <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="break-all text-slate-300 hover:text-pink-300 hover:underline">
+                  {portfolioDomain}
+                </a>
+                <a href="https://www.linkedin.com/in/nnthienphuc/" target="_blank" rel="noopener noreferrer" className="text-slate-300 hover:text-pink-300 hover:underline">
+                  LinkedIn
+                </a>
+                <a href="https://github.com/nnthienphuc" target="_blank" rel="noopener noreferrer" className="text-slate-300 hover:text-pink-300 hover:underline">
+                  GitHub
+                </a>
+              </div>
+              <a
+                href={`${portfolioUrl}/#contact`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex rounded-full bg-pink-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-pink-800"
+              >
+                {text.appInfo.contactForm}
+              </a>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-700 bg-slate-900/60 p-3 sm:flex-nowrap">
+              <a href={zaloQr} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                <img
+                  src={zaloQr}
+                  alt={text.appInfo.zaloQrAlt}
+                  width="669"
+                  height="665"
+                  loading="lazy"
+                  className="h-auto w-32 rounded-lg bg-white p-2 sm:w-36"
+                />
+              </a>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">{text.appInfo.zaloTitle}</p>
+                <p className="mt-1 max-w-[12rem] text-sm text-slate-400">{text.appInfo.zaloDescription}</p>
+              </div>
+            </div>
+          </section>
         </section>
       </main>
 
