@@ -37,6 +37,7 @@ const translations = {
       sections: "Page sections",
       features: "Features",
       guide: "Get started",
+      preview: "App preview",
       contact: "Contact",
     },
 
@@ -86,7 +87,7 @@ const translations = {
     },
 
     gettingStarted: {
-      title: "📋 How to get started",
+      title: "Getting started",
       description: "3 simple steps to take control of your assets.",
       steps: [
         {
@@ -114,8 +115,9 @@ const translations = {
       ],
     },
 
+    previewTitle: "App preview",
     desktop: {
-      title: "💻 Desktop Experience",
+      title: "Desktop",
       items: {
         account: "Account Management",
         holdings: "Portfolio Holdings",
@@ -126,13 +128,11 @@ const translations = {
 
     mobile: {
       dashboard: "Dashboard",
-      title: "📱 Mobile Experience",
-      description: "Fully optimized for on-the-go portfolio tracking.",
+      title: "Mobile",
     },
 
     appInfo: {
-      title: "ℹ️ Application Information",
-      description: "Data sources, legal information, and developer contact.",
+      title: "App information",
 
       sourcesTitle: "Market Data Sources",
       stockTitle: "Vietnamese stocks",
@@ -155,9 +155,11 @@ const translations = {
 
       disclaimer4:
         "Users are solely responsible for their use of the platform and for any decisions made based on the displayed information. The developer is not responsible for losses resulting from the use of, or reliance on, this information.",
+    },
 
-      contactTitle: "Get in touch",
-      contactForm: "Write a message",
+    contact: {
+      title: "Get in touch",
+      form: "Write a message",
       zaloTitle: "Chat via Zalo",
       zaloDescription: "Scan the QR code to start a chat.",
       zaloQrAlt: "Zalo QR code for Nguyễn Ngọc Thiên Phúc",
@@ -168,7 +170,7 @@ const translations = {
       sources: "Market data: VPS Securities and Binance public market data.",
       disclaimer:
         "Delayed data. For informational purposes only. Not investment advice.",
-      appInfoLink: "Data sources, disclaimer & contact",
+      appInfoLink: "App information",
       backToTop: "Back to top",
     },
   },
@@ -181,6 +183,7 @@ const translations = {
       sections: "Các mục trên trang",
       features: "Tính năng",
       guide: "Hướng dẫn",
+      preview: "Giao diện",
       contact: "Liên hệ",
     },
 
@@ -231,7 +234,7 @@ const translations = {
     },
 
     gettingStarted: {
-      title: "📋 Hướng dẫn sử dụng",
+      title: "Hướng dẫn bắt đầu",
       description: "3 bước đơn giản để bắt đầu quản lý tài sản.",
       steps: [
         {
@@ -259,8 +262,9 @@ const translations = {
       ],
     },
 
+    previewTitle: "Giao diện ứng dụng",
     desktop: {
-      title: "💻 Trải nghiệm trên máy tính",
+      title: "Máy tính",
       items: {
         account: "Quản lý tài khoản",
         holdings: "Danh mục đầu tư",
@@ -271,15 +275,11 @@ const translations = {
 
     mobile: {
       dashboard: "Bảng tổng quan",
-      title: "📱 Trải nghiệm trên di động",
-      description:
-        "Được tối ưu hoàn toàn để theo dõi danh mục mọi lúc, mọi nơi.",
+      title: "Điện thoại",
     },
 
     appInfo: {
-      title: "ℹ️ Thông tin ứng dụng",
-      description:
-        "Nguồn dữ liệu, thông tin pháp lý và liên hệ nhà phát triển.",
+      title: "Thông tin ứng dụng",
 
       sourcesTitle: "Nguồn dữ liệu thị trường",
       stockTitle: "Chứng khoán Việt Nam",
@@ -302,9 +302,11 @@ const translations = {
 
       disclaimer4:
         "Người dùng tự chịu trách nhiệm về việc sử dụng nền tảng và mọi quyết định được đưa ra dựa trên thông tin hiển thị. Nhà phát triển không chịu trách nhiệm đối với tổn thất phát sinh từ việc sử dụng hoặc dựa vào các thông tin này.",
+    },
 
-      contactTitle: "Liên hệ nhà phát triển",
-      contactForm: "Gửi tin nhắn",
+    contact: {
+      title: "Liên hệ nhà phát triển",
+      form: "Gửi tin nhắn",
       zaloTitle: "Trò chuyện qua Zalo",
       zaloDescription: "Quét mã QR để bắt đầu trò chuyện.",
       zaloQrAlt: "Mã QR Zalo của Nguyễn Ngọc Thiên Phúc",
@@ -316,7 +318,7 @@ const translations = {
         "Nguồn dữ liệu thị trường: VPS Securities và dữ liệu thị trường công khai của Binance.",
       disclaimer:
         "Dữ liệu có độ trễ, chỉ mang tính chất tham khảo và không phải lời khuyên đầu tư.",
-      appInfoLink: "Nguồn dữ liệu, miễn trừ trách nhiệm và liên hệ",
+      appInfoLink: "Thông tin ứng dụng",
       backToTop: "Lên đầu trang",
     },
   },
@@ -357,6 +359,7 @@ export default function LandingPage() {
   const sectionLinks = [
     { id: "features", label: text.navbar.features },
     { id: "getting-started", label: text.navbar.guide },
+    { id: "app-preview", label: text.navbar.preview },
     { id: "contact", label: text.navbar.contact },
   ];
 
@@ -427,18 +430,18 @@ export default function LandingPage() {
   return (
     <div id="top" className="min-h-screen overflow-x-hidden bg-[#0f172a] pt-[108px] font-sans text-slate-300 selection:bg-pink-500/30 lg:pt-[76px]">
       {/* NAVBAR */}
-      <header className="fixed inset-x-0 top-0 z-50 grid h-[108px] grid-cols-[auto_minmax(0,1fr)] grid-rows-[60px_1fr] items-center border-b border-white/10 bg-[#0f172a]/95 px-4 backdrop-blur-xl sm:px-6 lg:h-[76px] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-rows-1 lg:gap-3 lg:px-8">
+      <header className="fixed inset-x-0 top-0 z-50 grid h-[108px] grid-cols-[auto_minmax(0,1fr)] grid-rows-[60px_1fr] items-center border-b border-white/10 bg-[#0f172a]/95 px-4 backdrop-blur-xl sm:px-6 lg:h-[76px] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-rows-1 lg:gap-3 lg:px-8">
         <a href="#top" aria-label="Wealth Management Platform" className="justify-self-start whitespace-nowrap bg-gradient-to-r from-pink-500 to-rose-400 bg-clip-text text-lg font-black italic tracking-tighter text-transparent sm:text-xl xl:text-2xl">
           <span className="hidden sm:inline">Wealth Management Platform</span>
           <span className="sm:hidden">WMP</span>
         </a>
 
-        <nav aria-label={text.navbar.sections} className="col-span-2 col-start-1 row-start-2 grid grid-cols-3 gap-1 self-stretch border-t border-white/10 py-1 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:items-center lg:self-center lg:rounded-full lg:border lg:border-white/10 lg:bg-slate-900/60 lg:p-1">
+        <nav aria-label={text.navbar.sections} className="col-span-2 col-start-1 row-start-2 grid grid-cols-4 gap-1 self-stretch border-t border-white/10 py-1 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:items-center lg:justify-self-center lg:self-center lg:rounded-full lg:border lg:border-white/10 lg:bg-slate-900/60 lg:p-1">
           {sectionLinks.map(({ id, label }) => (
             <a
               key={id}
               href={`#${id}`}
-              className="flex min-h-9 items-center justify-center whitespace-nowrap rounded-full px-2 text-center text-sm font-semibold text-slate-300 transition-colors hover:bg-pink-500/10 hover:text-pink-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400 lg:px-3"
+              className="flex min-h-9 items-center justify-center rounded-full px-1 text-center text-xs font-semibold leading-tight text-slate-300 transition-colors hover:bg-pink-500/10 hover:text-pink-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-pink-400 sm:text-sm lg:whitespace-nowrap lg:px-3"
             >
               {label}
             </a>
@@ -549,11 +552,11 @@ export default function LandingPage() {
 
       <main className="container mx-auto space-y-20 px-5 py-12 md:space-y-32 md:px-6 md:py-16">
         {/* KEY FEATURES */}
-        <section id="features" className="scroll-mt-32 lg:scroll-mt-28">
+        <section id="features" aria-labelledby="features-title" className="scroll-mt-32 lg:scroll-mt-28">
           <div className="mb-16 text-center">
-            <h3 className="mb-3 text-3xl font-black text-white">
+            <h2 id="features-title" className="mb-3 text-3xl font-black text-white">
               {text.features.title}
-            </h3>
+            </h2>
 
             <p className="text-slate-500">{text.features.description}</p>
           </div>
@@ -569,9 +572,9 @@ export default function LandingPage() {
                 >
                   <FeatureIcon className="mb-4 h-10 w-10 text-pink-400 transition-transform group-hover:scale-110" />
 
-                  <h4 className="mb-2 text-lg font-bold text-white">
+                  <h3 className="mb-2 text-lg font-bold text-white">
                     {feature.title}
-                  </h4>
+                  </h3>
 
                   <p className="text-sm leading-relaxed text-slate-300">
                     {feature.description}
@@ -583,11 +586,11 @@ export default function LandingPage() {
         </section>
 
         {/* HOW TO GET STARTED */}
-        <section id="getting-started" className="scroll-mt-32 lg:scroll-mt-28">
+        <section id="getting-started" aria-labelledby="getting-started-title" className="scroll-mt-32 lg:scroll-mt-28">
           <div className="mb-16 text-center">
-            <h3 className="mb-3 text-3xl font-black text-white">
+            <h2 id="getting-started-title" className="mb-3 text-3xl font-black text-white">
               {text.gettingStarted.title}
-            </h3>
+            </h2>
 
             <p className="text-slate-500">{text.gettingStarted.description}</p>
           </div>
@@ -599,9 +602,9 @@ export default function LandingPage() {
                 1
               </div>
 
-              <h4 className="mb-3 text-xl font-bold text-white">
+              <h3 className="mb-3 text-xl font-bold text-white">
                 {text.gettingStarted.steps[0].title}
-              </h4>
+              </h3>
 
               <p className="text-sm leading-relaxed text-slate-300">
                 {text.gettingStarted.steps[0].description}
@@ -614,9 +617,9 @@ export default function LandingPage() {
                 2
               </div>
 
-              <h4 className="mb-3 text-xl font-bold text-white">
+              <h3 className="mb-3 text-xl font-bold text-white">
                 {text.gettingStarted.steps[1].title}
-              </h4>
+              </h3>
 
               <ul className="space-y-3">
                 <li className="text-sm leading-relaxed text-slate-300">
@@ -641,9 +644,9 @@ export default function LandingPage() {
                 3
               </div>
 
-              <h4 className="mb-4 text-xl font-bold text-white">
+              <h3 className="mb-4 text-xl font-bold text-white">
                 {text.gettingStarted.steps[2].title}
-              </h4>
+              </h3>
 
               <ul className="space-y-4">
                 {text.gettingStarted.steps[2].items.map((item) => (
@@ -660,81 +663,69 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* DESKTOP PRODUCT TOUR */}
-        <section>
-          <div className="mb-12 text-center">
-            <h3 className="text-3xl font-black text-white">
-              {text.desktop.title}
-            </h3>
+        <section id="app-preview" aria-labelledby="app-preview-title" className="scroll-mt-32 lg:scroll-mt-28">
+          <h2 id="app-preview-title" className="mb-10 text-center text-3xl font-black text-white">
+            {text.previewTitle}
+          </h2>
+
+          <div>
+            <h3 className="mb-5 text-center text-xl font-bold text-slate-200">{text.desktop.title}</h3>
+            <div className="grid gap-8 md:grid-cols-2">
+              {desktopItems.map((item) => (
+                <figure
+                  key={item.title}
+                  className="relative overflow-hidden rounded-xl border border-slate-700/50 bg-slate-800"
+                >
+                  <figcaption className="border-b border-slate-700/50 bg-slate-900/80 px-4 py-2 text-sm font-bold text-pink-400">
+                    {item.title}
+                  </figcaption>
+                  <div className="relative aspect-[1878/958] overflow-hidden bg-slate-900">
+                    <OptimizedImage
+                      src={item.img}
+                      alt={item.title}
+                      className={item.cropBrowserChrome
+                        ? "absolute bottom-0 right-0 w-[102.24%] max-w-none"
+                        : "h-full w-full object-cover object-top"}
+                    />
+                  </div>
+                </figure>
+              ))}
+            </div>
           </div>
 
-          <div className="grid gap-8 md:grid-cols-2">
-            {desktopItems.map((item) => (
-              <figure
-                key={item.title}
-                className="group relative overflow-hidden rounded-xl border border-slate-700/50 bg-slate-800"
-              >
-                <figcaption className="border-b border-slate-700/50 bg-slate-900/80 px-4 py-2 text-sm font-bold text-pink-400">
-                  {item.title}
-                </figcaption>
-                <div className="relative aspect-[1878/958] overflow-hidden bg-slate-900">
-                  <OptimizedImage
-                    src={item.img}
-                    alt={item.title}
-                    className={item.cropBrowserChrome
-                      ? "absolute bottom-0 right-0 w-[102.24%] max-w-none"
-                      : "h-full w-full object-cover object-top"}
-                  />
-                </div>
-              </figure>
-            ))}
-          </div>
-        </section>
-
-        {/* MOBILE PRODUCT TOUR */}
-        <section>
-          <div className="mb-12 mt-20 text-center">
-            <h3 className="mb-3 text-3xl font-black text-white">
-              {text.mobile.title}
-            </h3>
-
-            <p className="text-slate-500">{text.mobile.description}</p>
-          </div>
-
-          <div className="flex flex-wrap items-start justify-center gap-4 sm:gap-6 xl:gap-8">
-            {mobileImages.map(({ img, title }) => (
-              <figure key={img} className="w-[calc(50%-0.5rem)] max-w-[13rem] min-w-0 sm:w-40 xl:w-[12.5rem]">
-                <div className="custom-scrollbar aspect-[9/19] overflow-y-auto overflow-x-hidden rounded-[1.5rem] border-4 border-slate-800 bg-slate-900 shadow-xl sm:rounded-[2rem] sm:border-[6px]">
-                  <OptimizedImage
-                    src={img}
-                    alt={title}
-                    className="h-auto w-full bg-slate-900 object-top"
-                  />
-                </div>
-                <figcaption className="mt-3 text-center text-sm font-medium text-slate-300">{title}</figcaption>
-              </figure>
-            ))}
+          <div className="mt-12 md:mt-16">
+            <h3 className="mb-5 text-center text-xl font-bold text-slate-200">{text.mobile.title}</h3>
+            <div className="flex flex-wrap items-start justify-center gap-4 sm:gap-6 xl:gap-8">
+              {mobileImages.map(({ img, title }) => (
+                <figure key={img} className="w-[calc(50%-0.5rem)] max-w-[13rem] min-w-0 sm:w-40 xl:w-[12.5rem]">
+                  <div className="custom-scrollbar aspect-[9/19] overflow-y-auto overflow-x-hidden rounded-[1.5rem] border-4 border-slate-800 bg-slate-900 shadow-xl sm:rounded-[2rem] sm:border-[6px]">
+                    <OptimizedImage
+                      src={img}
+                      alt={title}
+                      className="h-auto w-full bg-slate-900 object-top"
+                    />
+                  </div>
+                  <figcaption className="mt-3 text-center text-sm font-medium text-slate-300">{title}</figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
         {/* APP INFO */}
-        <section id="app-info" className="mx-auto max-w-5xl scroll-mt-32 lg:scroll-mt-28">
-          <div className="mb-12 text-center">
-            <h3 className="mb-3 text-3xl font-black text-white">
-              {text.appInfo.title}
-            </h3>
-
-            <p className="text-slate-500">{text.appInfo.description}</p>
-          </div>
+        <section id="app-info" aria-labelledby="app-info-title" className="mx-auto max-w-5xl scroll-mt-32 lg:scroll-mt-28">
+          <h2 id="app-info-title" className="mb-10 text-center text-3xl font-black text-white">
+            {text.appInfo.title}
+          </h2>
 
           <div className="grid gap-6 md:grid-cols-2">
             {/* DATA SOURCES */}
             <div className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-7">
               <Globe className="mb-4 h-9 w-9 text-pink-400" />
 
-              <h4 className="mb-4 text-lg font-bold text-white">
+              <h3 className="mb-4 text-lg font-bold text-white">
                 {text.appInfo.sourcesTitle}
-              </h4>
+              </h3>
 
               <div className="space-y-4 text-sm text-slate-300">
                 <div>
@@ -763,9 +754,9 @@ export default function LandingPage() {
             <div className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-7">
               <ShieldCheck className="mb-4 h-9 w-9 text-pink-400" />
 
-              <h4 className="mb-4 text-lg font-bold text-white">
+              <h3 className="mb-4 text-lg font-bold text-white">
                 {text.appInfo.disclaimerTitle}
-              </h4>
+              </h3>
 
               <div className="space-y-4 text-sm leading-relaxed text-slate-400">
                 <p>{text.appInfo.disclaimer1}</p>
@@ -775,59 +766,60 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+        </section>
 
-          <section
-            id="contact"
-            aria-labelledby="contact-title"
-            className="mt-8 grid scroll-mt-32 gap-6 rounded-2xl border border-slate-700/70 bg-slate-800/50 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] md:items-center lg:scroll-mt-28"
-          >
+        {/* CONTACT */}
+        <section
+          id="contact"
+          aria-labelledby="contact-title"
+          className="mx-auto grid max-w-5xl scroll-mt-32 gap-6 rounded-2xl border border-slate-700/70 bg-slate-800/50 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] md:items-center lg:scroll-mt-28"
+        >
+          <div className="min-w-0">
+            <h2 id="contact-title" className="mb-2 text-2xl font-black text-white sm:text-3xl">
+              {text.contact.title}
+            </h2>
+            <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
+            <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-sm text-pink-300 hover:underline">
+              {portfolioDomain}
+            </a>
+            <div className="mt-5 flex flex-wrap gap-2 text-sm">
+              <a href={`mailto:${contactEmail}`} className="inline-flex min-h-11 max-w-full items-center break-all rounded-full border border-pink-400/30 bg-pink-500/10 px-3 font-medium text-pink-200 transition-colors hover:bg-pink-500/20">
+                {contactEmail}
+              </a>
+              <a href="https://www.linkedin.com/in/nnthienphuc/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-600 px-3 font-medium text-slate-200 transition-colors hover:border-pink-400/60 hover:text-pink-200">
+                LinkedIn
+              </a>
+              <a href="https://github.com/nnthienphuc" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-600 px-3 font-medium text-slate-200 transition-colors hover:border-pink-400/60 hover:text-pink-200">
+                GitHub
+              </a>
+            </div>
+            <a
+              href={`${portfolioUrl}/#contact`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-pink-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-pink-800 sm:w-auto"
+            >
+              {text.contact.form}
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-5 text-center">
+            <a href={zaloQr} target="_blank" rel="noopener noreferrer" className="block w-full max-w-52 rounded-xl bg-white p-3 shadow-md ring-1 ring-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-400">
+              <img
+                src={zaloQr}
+                alt={text.contact.zaloQrAlt}
+                width="669"
+                height="665"
+                loading="lazy"
+                className="block h-auto w-full"
+              />
+            </a>
             <div className="min-w-0">
-              <h4 id="contact-title" className="mb-2 text-2xl font-black text-white sm:text-3xl">
-                {text.appInfo.contactTitle}
-              </h4>
-              <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
-              <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-sm text-pink-300 hover:underline">
-                {portfolioDomain}
-              </a>
-              <div className="mt-5 flex flex-wrap gap-2 text-sm">
-                <a href={`mailto:${contactEmail}`} className="inline-flex min-h-11 max-w-full items-center break-all rounded-full border border-pink-400/30 bg-pink-500/10 px-3 font-medium text-pink-200 transition-colors hover:bg-pink-500/20">
-                  {contactEmail}
-                </a>
-                <a href="https://www.linkedin.com/in/nnthienphuc/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-600 px-3 font-medium text-slate-200 transition-colors hover:border-pink-400/60 hover:text-pink-200">
-                  LinkedIn
-                </a>
-                <a href="https://github.com/nnthienphuc" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-600 px-3 font-medium text-slate-200 transition-colors hover:border-pink-400/60 hover:text-pink-200">
-                  GitHub
-                </a>
-              </div>
-              <a
-                href={`${portfolioUrl}/#contact`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-pink-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-pink-800 sm:w-auto"
-              >
-                {text.appInfo.contactForm}
-                <span aria-hidden="true">↗</span>
-              </a>
+              <p className="text-sm font-semibold text-white">{text.contact.zaloTitle}</p>
+              <p className="mt-1 text-sm text-slate-400">{text.contact.zaloDescription}</p>
             </div>
-
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-5 text-center">
-              <a href={zaloQr} target="_blank" rel="noopener noreferrer" className="block w-full max-w-52 rounded-xl bg-white p-3 shadow-md ring-1 ring-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-400">
-                <img
-                  src={zaloQr}
-                  alt={text.appInfo.zaloQrAlt}
-                  width="669"
-                  height="665"
-                  loading="lazy"
-                  className="block h-auto w-full"
-                />
-              </a>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-white">{text.appInfo.zaloTitle}</p>
-                <p className="mt-1 text-sm text-slate-400">{text.appInfo.zaloDescription}</p>
-              </div>
-            </div>
-          </section>
+          </div>
         </section>
       </main>
 
