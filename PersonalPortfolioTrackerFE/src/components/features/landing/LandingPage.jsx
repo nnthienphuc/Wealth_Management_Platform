@@ -782,8 +782,8 @@ export default function LandingPage() {
             <h2 id="contact-title" className="mb-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
               {text.contact.title}
             </h2>
-            <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
-            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-center">
+            <p className="text-xl font-semibold leading-tight text-slate-200 sm:text-2xl">Nguyễn Ngọc Thiên Phúc</p>
+            <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2.5">
               <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
                 {text.contact.portfolio}
                 <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
