@@ -784,6 +784,10 @@ export default function LandingPage() {
             </h2>
             <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-center md:justify-start">
+              <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
+                {text.contact.portfolio}
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </a>
               <a href={`mailto:${contactEmail}`} aria-label={`Email: ${contactEmail}`} className={contactButtonClass}>
                 Email
               </a>
@@ -792,10 +796,6 @@ export default function LandingPage() {
               </a>
               <a href="https://github.com/nnthienphuc" target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
                 GitHub
-              </a>
-              <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
-                {text.contact.portfolio}
-                <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
               </a>
               <a href={`${portfolioUrl}/#contact`} target="_blank" rel="noopener noreferrer" className={`${contactButtonClass} col-span-2`}>
                 {text.contact.form}
