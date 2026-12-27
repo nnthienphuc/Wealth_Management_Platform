@@ -1,6 +1,6 @@
 # Wealth Management Platform
 
-🚀 **Live Demo:** [app.nnthienphuc.me](https://app.nnthienphuc.me/)
+🚀 **Live Demo:** [app.nnthienphuc.com](https://app.nnthienphuc.com/)
 
 A comprehensive, professional-grade wealth management platform. Monitor your cash, bank accounts, credit, savings, and investments (Stocks/Crypto) with near real-time updates and advanced analytics.
 *(Quản lý tài sản cá nhân toàn diện, kiểm soát dòng tiền từ tiền mặt, ngân hàng, tín dụng, tiết kiệm đến chứng khoán và tiền điện tử. Hiệu suất tài sản luôn trong tầm tay.)*
