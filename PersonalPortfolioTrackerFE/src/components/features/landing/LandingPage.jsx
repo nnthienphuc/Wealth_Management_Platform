@@ -778,12 +778,12 @@ export default function LandingPage() {
           aria-labelledby="contact-title"
           className="mx-auto grid max-w-5xl scroll-mt-32 gap-8 rounded-[2rem] border border-slate-700/70 bg-slate-800/50 p-6 sm:p-9 md:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] md:items-center lg:scroll-mt-28"
         >
-          <div className="min-w-0 text-center md:text-left">
+          <div className="min-w-0 text-center">
             <h2 id="contact-title" className="mb-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
               {text.contact.title}
             </h2>
             <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
-            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-center md:justify-start">
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-center">
               <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
                 {text.contact.portfolio}
                 <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
