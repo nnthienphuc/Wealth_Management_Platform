@@ -161,6 +161,7 @@ const translations = {
 
     contact: {
       title: "Get in touch",
+      portfolio: "Portfolio",
       form: "Write a message",
       zaloTitle: "Chat via Zalo",
       zaloDescription: "Scan the QR code to start a chat.",
@@ -308,6 +309,7 @@ const translations = {
 
     contact: {
       title: "Liên hệ nhà phát triển",
+      portfolio: "Portfolio cá nhân",
       form: "Gửi tin nhắn",
       zaloTitle: "Trò chuyện qua Zalo",
       zaloDescription: "Quét mã QR để bắt đầu trò chuyện.",
@@ -780,11 +782,16 @@ export default function LandingPage() {
             <h2 id="contact-title" className="mb-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
               {text.contact.title}
             </h2>
-            <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
-            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 break-all text-sm text-slate-300 md:justify-start">
-              <span>{contactEmail}</span>
-              <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-slate-500 underline-offset-4 hover:decoration-current">
-                {portfolioDomain}
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-slate-300 md:justify-start">
+              <p className="font-medium">Nguyễn Ngọc Thiên Phúc</p>
+              <a
+                href={portfolioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-slate-600 px-3 text-xs font-medium transition-colors hover:border-pink-300/60 hover:text-pink-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-300"
+              >
+                {text.contact.portfolio}
+                <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
               </a>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-center md:justify-start">
