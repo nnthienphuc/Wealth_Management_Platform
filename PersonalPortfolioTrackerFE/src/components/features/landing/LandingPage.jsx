@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ArrowUpRight,
   LayoutDashboard,
   Target,
   BarChart3,
@@ -27,6 +28,7 @@ import zaloQr from "../../../assets/landing/zalo-qr.jpg";
 const portfolioDomain = import.meta.env.VITE_PORTFOLIO_DOMAIN?.trim() || "nnthienphuc.com";
 const portfolioUrl = `https://${portfolioDomain}`;
 const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() || "contact@nnthienphuc.com";
+const contactButtonClass = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#ff86aa] px-4 text-center text-sm font-bold leading-tight text-slate-950 transition-colors hover:bg-[#ffa2be] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-300";
 
 const translations = {
   en: {
@@ -772,40 +774,38 @@ export default function LandingPage() {
         <section
           id="contact"
           aria-labelledby="contact-title"
-          className="mx-auto grid max-w-5xl scroll-mt-32 gap-6 rounded-2xl border border-slate-700/70 bg-slate-800/50 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] md:items-center lg:scroll-mt-28"
+          className="mx-auto grid max-w-5xl scroll-mt-32 gap-8 rounded-[2rem] border border-slate-700/70 bg-slate-800/50 p-6 sm:p-9 md:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] md:items-center lg:scroll-mt-28"
         >
-          <div className="min-w-0">
-            <h2 id="contact-title" className="mb-2 text-2xl font-black text-white sm:text-3xl">
+          <div className="min-w-0 text-center md:text-left">
+            <h2 id="contact-title" className="mb-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
               {text.contact.title}
             </h2>
             <p className="text-sm font-medium text-slate-300">Nguyễn Ngọc Thiên Phúc</p>
-            <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block break-all text-sm text-pink-300 hover:underline">
-              {portfolioDomain}
-            </a>
-            <div className="mt-5 flex flex-wrap gap-2 text-sm">
-              <a href={`mailto:${contactEmail}`} className="inline-flex min-h-11 max-w-full items-center break-all rounded-full border border-pink-400/30 bg-pink-500/10 px-3 font-medium text-pink-200 transition-colors hover:bg-pink-500/20">
-                {contactEmail}
-              </a>
-              <a href="https://www.linkedin.com/in/nnthienphuc/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-600 px-3 font-medium text-slate-200 transition-colors hover:border-pink-400/60 hover:text-pink-200">
-                LinkedIn
-              </a>
-              <a href="https://github.com/nnthienphuc" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-600 px-3 font-medium text-slate-200 transition-colors hover:border-pink-400/60 hover:text-pink-200">
-                GitHub
+            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 break-all text-sm text-slate-300 md:justify-start">
+              <span>{contactEmail}</span>
+              <a href={portfolioUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-slate-500 underline-offset-4 hover:decoration-current">
+                {portfolioDomain}
               </a>
             </div>
-            <a
-              href={`${portfolioUrl}/#contact`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-pink-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-pink-800 sm:w-auto"
-            >
-              {text.contact.form}
-              <span aria-hidden="true">↗</span>
-            </a>
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:justify-center md:justify-start">
+              <a href={`mailto:${contactEmail}`} aria-label={`Email: ${contactEmail}`} className={contactButtonClass}>
+                Email
+              </a>
+              <a href="https://www.linkedin.com/in/nnthienphuc/" target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
+                LinkedIn
+              </a>
+              <a href="https://github.com/nnthienphuc" target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
+                GitHub
+              </a>
+              <a href={`${portfolioUrl}/#contact`} target="_blank" rel="noopener noreferrer" className={contactButtonClass}>
+                {text.contact.form}
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </a>
+            </div>
           </div>
 
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-5 text-center">
-            <a href={zaloQr} target="_blank" rel="noopener noreferrer" className="block w-full max-w-52 rounded-xl bg-white p-3 shadow-md ring-1 ring-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-400">
+          <div className="flex flex-col items-center gap-4 rounded-[1.5rem] border border-slate-700/70 bg-slate-900/60 p-5 text-center sm:p-6">
+            <a href={zaloQr} target="_blank" rel="noopener noreferrer" className="block w-full max-w-52 rounded-[1.25rem] bg-white p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pink-300">
               <img
                 src={zaloQr}
                 alt={text.contact.zaloQrAlt}
