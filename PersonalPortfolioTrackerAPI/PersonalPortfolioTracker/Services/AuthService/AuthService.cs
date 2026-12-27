@@ -20,12 +20,14 @@ namespace PersonalPortfolioTracker.Services.AuthService
         private readonly IUnitOfWork _uow;
         private readonly IConfiguration _config;
         private readonly EmailSenderService _emailService;
+        private readonly ILogger<AuthService> _logger;
 
-        public AuthService(IUnitOfWork uow, IConfiguration config, EmailSenderService emailService)
+        public AuthService(IUnitOfWork uow, IConfiguration config, EmailSenderService emailService, ILogger<AuthService> logger)
         {
             _uow = uow;
             _config = config;
             _emailService = emailService;
+            _logger = logger;
         }
 
         public async Task<bool> RegisterAsync(RegisterRequest request)
@@ -202,11 +204,7 @@ namespace PersonalPortfolioTracker.Services.AuthService
 
             if (isNewUser)
             {
-                var homeUrl = _config["Urls:FrontendBaseUrl"] ?? "https://app.nnthienphuc.me";
-                var welcomeBody = CreateWelcomeEmailTemplate(investor.FullName, homeUrl);
-
-                // Fire and forget (Hoặc await nếu bạn muốn đảm bảo gửi xong)
-                _ = _emailService.SendEmailAsync(investor.Email, "Registration Successful - Welcome to Wealth Management Platform", welcomeBody);
+                await SendWelcomeEmailAsync(investor);
             }
 
             return new LoginResponse
@@ -367,10 +365,7 @@ namespace PersonalPortfolioTracker.Services.AuthService
 
             if (success)
             {
-                var homeUrl = _config["Urls:FrontendBaseUrl"] ?? "https://app.nnthienphuc.me";
-                var welcomeBody = CreateWelcomeEmailTemplate(investor.FullName, homeUrl);
-
-                _ = _emailService.SendEmailAsync(investor.Email, "Registration Successful - Welcome to Wealth Management Platform", welcomeBody);
+                await SendWelcomeEmailAsync(investor);
             }
 
             return success;
@@ -456,11 +451,32 @@ namespace PersonalPortfolioTracker.Services.AuthService
 
         private string BuildFrontendUrl(string path, string token)
         {
-            var baseUrl = _config["Urls:FrontendBaseUrl"]
-                          ?? _config["Urls:ApiBaseUrl"] // fallback nếu chưa cấu hình FE
-                          ?? throw new Exception("FrontendBaseUrl/ApiBaseUrl is missing.");
+            return $"{GetFrontendBaseUrl()}{path}?token={WebUtility.UrlEncode(token)}";
+        }
 
-            return $"{baseUrl.TrimEnd('/')}{path}?token={WebUtility.UrlEncode(token)}";
+        private string GetFrontendBaseUrl()
+        {
+            if (!Uri.TryCreate(_config["Urls:FrontendBaseUrl"]?.Trim(), UriKind.Absolute, out var frontendUrl) ||
+                frontendUrl.Scheme is not ("https" or "http") ||
+                frontendUrl.UserInfo.Length > 0 || frontendUrl.Query.Length > 0 || frontendUrl.Fragment.Length > 0)
+            {
+                throw new InvalidOperationException("Urls:FrontendBaseUrl must be an absolute HTTP(S) URL without credentials, a query, or a fragment.");
+            }
+
+            return frontendUrl.AbsoluteUri.TrimEnd('/');
+        }
+
+        private async Task SendWelcomeEmailAsync(Investors investor)
+        {
+            try
+            {
+                var body = CreateWelcomeEmailTemplate(investor.FullName, GetFrontendBaseUrl());
+                await _emailService.SendEmailAsync(investor.Email, "Registration Successful - Welcome to Wealth Management Platform", body);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Welcome email failed ({ErrorType}). The account remains activated.", ex.GetType().Name);
+            }
         }
 
         private string CreateEmailTemplate(string title, string content, string buttonText, string link)

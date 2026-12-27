@@ -33,8 +33,6 @@ builder.Configuration
     .AddEnvironmentVariables();
 
 var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? builder.Configuration["Jwt:Key"];
-var smtpUser = Environment.GetEnvironmentVariable("SMTP_USERNAME") ?? builder.Configuration["EmailSettings:SmtpUsername"];
-var smtpPass = Environment.GetEnvironmentVariable("SMTP_PASSWORD") ?? builder.Configuration["EmailSettings:SmtpPassword"];
 
 //Console.WriteLine($"[DEBUG] JWT Key: {jwtKey}");
 //Console.WriteLine($"[DEBUG] JWT Key Length: {jwtKey.Length}");
@@ -123,7 +121,13 @@ builder.Services.AddSwaggerGen(c =>
 
 // Services & DI
 builder.Services.AddHttpContextAccessor(); // để inject được IHttpContextAccessor
-builder.Services.AddScoped<EmailSenderService>();
+builder.Services.AddHttpClient<EmailSenderService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.resend.com/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+})
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RedactLoggedHeaders(new[] { "Authorization" });
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITickerTypeService, TickerTypeService>();
