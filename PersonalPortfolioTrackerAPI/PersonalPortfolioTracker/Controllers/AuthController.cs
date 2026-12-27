@@ -21,7 +21,7 @@ namespace PersonalPortfolioTracker.Controllers
         {
             await _service.RegisterAsync(dto);
 
-            return Ok(new { message = "Register successfully. Please check your email inbox to activate your account." });
+            return Ok(new { message = "Registration successful. Check your inbox for the activation email. If it’s missing, check Spam or Junk." });
         }
 
         [AllowAnonymous]
@@ -63,7 +63,7 @@ namespace PersonalPortfolioTracker.Controllers
         {
             await _service.ResetPasswordAsync(dto);
 
-            return Ok(new { message = "Please check your email to reset your password." });
+            return Ok(new { message = "Check your inbox for the password reset email. If it’s missing, check Spam or Junk." });
         }
 
         [AllowAnonymous]

@@ -17,6 +17,11 @@ namespace PersonalPortfolioTracker.Services.AuthService
 {
     public class AuthService : IAuthService
     {
+        private const string ActivationEmailSubject = "Kích hoạt tài khoản | Activate your account";
+        private const string ResetEmailSubject = "Đặt lại mật khẩu | Reset your password";
+        private const string WelcomeEmailSubject = "Chào mừng bạn đến với WMP | Welcome to WMP";
+        private const string ActivationRequiredMessage = "Your account is not activated yet. Check your inbox for a new activation email. If it’s missing, check Spam or Junk.";
+
         private readonly IUnitOfWork _uow;
         private readonly IConfiguration _config;
         private readonly EmailSenderService _emailService;
@@ -68,14 +73,8 @@ namespace PersonalPortfolioTracker.Services.AuthService
             var token = GenerateActivationToken(newInvestor.ID);
             var activationLink = BuildFrontendUrl("/activate", token);
 
-            var emailBody = CreateEmailTemplate(
-    "Welcome to Wealth Management Platform!",
-    $"Hi {newInvestor.FullName}, please click below to activate your account:",
-    "Activate My Account",
-    activationLink
-);
-
-            await _emailService.SendEmailAsync(newInvestor.Email, "Activate your account", emailBody);
+            var emailBody = CreateActivationEmailTemplate(newInvestor.FullName, activationLink);
+            await _emailService.SendEmailAsync(newInvestor.Email, ActivationEmailSubject, emailBody);
 
             return true;
         }
@@ -112,18 +111,11 @@ namespace PersonalPortfolioTracker.Services.AuthService
             if (!existingInvestor.IsActivated)
             {
                 var token = GenerateActivationToken(existingInvestor.ID);
-                var activationLink = BuildFrontendUrl("/activate", token); ;
+                var activationLink = BuildFrontendUrl("/activate", token);
+                var emailBody = CreateActivationEmailTemplate(existingInvestor.FullName, activationLink);
+                await _emailService.SendEmailAsync(existingInvestor.Email, ActivationEmailSubject, emailBody);
 
-                var emailBody = CreateEmailTemplate(
-        "Welcome to Wealth Management Platform!",
-        $"Hi {existingInvestor.FullName}, please click below to activate your account:",
-        "Activate My Account",
-        activationLink
-    );
-
-                await _emailService.SendEmailAsync(existingInvestor.Email, "Activate your account", emailBody);
-
-                throw new ForbiddenException("Your account is not activated. Please check your email.");
+                throw new ForbiddenException(ActivationRequiredMessage);
             }
 
             existingInvestor.LastLoginAt = VietnamTime.Now();
@@ -257,28 +249,24 @@ namespace PersonalPortfolioTracker.Services.AuthService
                 var token = GenerateActivationToken(existingInvestor.ID);
                 var activationLink = BuildFrontendUrl("/activate", token);
 
-                var emailBody = CreateEmailTemplate(
-        "Activate your account",
-        $"Hi {existingInvestor.FullName}, welcome! Click the button below to finish your registration.",
-        "Activate Account",
-        activationLink
-    );
+                var emailBody = CreateActivationEmailTemplate(existingInvestor.FullName, activationLink);
+                await _emailService.SendEmailAsync(existingInvestor.Email, ActivationEmailSubject, emailBody);
 
-                await _emailService.SendEmailAsync(existingInvestor.Email, "Activate your account", emailBody);
-
-                throw new ForbiddenException("Your account is not activated. Please check your email.");
+                throw new ForbiddenException(ActivationRequiredMessage);
             }
 
             var resetToken = GenerateResetPasswordToken(existingInvestor.ID);
             var resetLink = BuildFrontendUrl("/confirm-reset-password", resetToken);
             var resetBody = CreateEmailTemplate(
-    "Reset Your Password",
-    $"Hi {existingInvestor.FullName}! We received a request to reset your password. Click the button below to proceed.",
-    "Reset Password",
-    resetLink
-);
+                existingInvestor.FullName,
+                "Đặt lại mật khẩu",
+                "Bạn đã yêu cầu đặt lại mật khẩu. Dùng nút bên dưới để chọn mật khẩu mới. Nếu bạn không gửi yêu cầu này, bạn có thể bỏ qua email.",
+                "Reset your password",
+                "We received a request to reset your password. Use the button below to choose a new one. If you did not make this request, you can ignore this email.",
+                "Đặt lại mật khẩu / Reset password",
+                resetLink);
 
-            await _emailService.SendEmailAsync(existingInvestor.Email, "Reset your password", resetBody);
+            await _emailService.SendEmailAsync(existingInvestor.Email, ResetEmailSubject, resetBody);
 
             return true;
         }
@@ -471,7 +459,7 @@ namespace PersonalPortfolioTracker.Services.AuthService
             try
             {
                 var body = CreateWelcomeEmailTemplate(investor.FullName, GetFrontendBaseUrl());
-                await _emailService.SendEmailAsync(investor.Email, "Registration Successful - Welcome to Wealth Management Platform", body);
+                await _emailService.SendEmailAsync(investor.Email, WelcomeEmailSubject, body);
             }
             catch (Exception ex)
             {
@@ -479,44 +467,67 @@ namespace PersonalPortfolioTracker.Services.AuthService
             }
         }
 
-        private string CreateEmailTemplate(string title, string content, string buttonText, string link)
+        private static string CreateActivationEmailTemplate(string fullName, string link)
         {
-            return $@"
-    <div style='font-family: sans-serif; max-width: 600px; margin: auto; padding: 30px; border: 1px solid #e5e7eb; border-radius: 16px; background-color: #ffffff;'>
-<div style='display:none; font-size:1px; color:#ffffff; line-height:1px; max-height:0px; max-width:0px; opacity:0; overflow:hidden;'>
-    Please verify your email address to continue using Wealth Management Platform.
-</div>
-        <h2 style='color: #db2777; margin-top: 0;'>{title}</h2>
-        <p style='color: #374151; font-size: 16px;'>{content}</p>
-        <div style='text-align: center; margin: 30px 0;'>
-            <a href='{link}' style='display: inline-block; padding: 14px 28px; background-color: #db2777; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;'>{buttonText}</a>
-        </div>
-        <p style='color: #6b7280; font-size: 14px;'>Nếu nút không hoạt động, hãy copy link này dán vào trình duyệt:<br/>
-        <a href='{link}' style='color: #db2777; word-break: break-all;'>{link}</a></p>
-        <p style='color: #9ca3af; font-size: 12px; margin-top: 40px;'>Wealth Management Platform Team</p>
-    </div>";
+            return CreateEmailTemplate(
+                fullName,
+                "Kích hoạt tài khoản",
+                "Dùng nút bên dưới để xác nhận địa chỉ email và kích hoạt tài khoản WMP của bạn.",
+                "Activate your account",
+                "Use the button below to confirm your email address and activate your WMP account.",
+                "Kích hoạt tài khoản / Activate account",
+                link);
         }
 
-        private string CreateWelcomeEmailTemplate(string fullName, string appUrl)
+        private static string CreateWelcomeEmailTemplate(string fullName, string appUrl)
         {
-            return $@"
-    <div style='font-family: sans-serif; max-width: 600px; margin: auto; padding: 30px; border: 1px solid #e5e7eb; border-radius: 16px; background-color: #ffffff;'>
-        <div style='display:none; font-size:1px; color:#ffffff; line-height:1px; max-height:0px; max-width:0px; opacity:0; overflow:hidden;'>
-            Welcome aboard! Your registration is complete. Start tracking your investments today.
-        </div>
-        <h2 style='color: #10b981; margin-top: 0;'>Registration Successful! 🎉</h2>
-        <p style='color: #374151; font-size: 16px;'>Hi <b>{fullName}</b>,</p>
-        <p style='color: #374151; font-size: 16px;'>Congratulations! Your account has been successfully created and activated. You are now ready to take full control of your wealth management journey.</p>
-        
-        <div style='background-color: #f3f4f6; padding: 15px; border-radius: 8px; margin: 20px 0;'>
-            <p style='margin: 0; color: #4b5563; font-size: 14px;'><b>💡 Quick Tip:</b> Start by creating your first 'Account' (e.g., Cash or Bank) and add your existing assets to see your dashboard come to life!</p>
-        </div>
+            return CreateEmailTemplate(
+                fullName,
+                "Chào mừng bạn đến với WMP",
+                "Tài khoản của bạn đã được kích hoạt. Hãy tạo tài khoản theo dõi đầu tiên, chẳng hạn như tiền mặt hoặc ngân hàng, rồi thêm tài sản hiện có.",
+                "Welcome to WMP",
+                "Your account is active. To get started, create your first account, such as a cash or bank account, and add the assets you already hold.",
+                "Mở WMP / Open WMP",
+                appUrl);
+        }
 
-        <div style='text-align: center; margin: 30px 0;'>
-            <a href='{appUrl}' style='display: inline-block; padding: 14px 28px; background-color: #10b981; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px;'>Go to Dashboard</a>
-        </div>
-        <p style='color: #9ca3af; font-size: 12px; margin-top: 40px;'>Wealth Management Platform Team<br/>Ho Chi Minh City, Vietnam</p>
-    </div>";
+        private static string CreateEmailTemplate(
+            string fullName, string vietnameseTitle, string vietnameseBody,
+            string englishTitle, string englishBody, string buttonText, string link)
+        {
+            var name = WebUtility.HtmlEncode(fullName);
+            var safeLink = WebUtility.HtmlEncode(link);
+
+            return $"""
+                <div style="background-color:#fdf2f8;padding:24px 12px;font-family:Arial,sans-serif;color:#1e293b;">
+                    <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #fbcfe8;border-radius:16px;">
+                        <div style="background-color:#fce7f3;border-radius:15px 15px 0 0;padding:18px 24px;color:#9d174d;font-weight:bold;">
+                            Wealth Management Platform
+                        </div>
+                        <div style="padding:24px;font-size:16px;line-height:1.55;">
+                            <div lang="vi">
+                                <h1 style="margin:0 0 10px;color:#be185d;font-size:22px;">{vietnameseTitle}</h1>
+                                <p style="margin:0 0 8px;">Chào <strong>{name}</strong>,</p>
+                                <p style="margin:0;">{vietnameseBody}</p>
+                            </div>
+                            <div lang="en" style="border-top:1px solid #fbcfe8;margin-top:20px;padding-top:20px;">
+                                <h2 style="margin:0 0 10px;color:#be185d;font-size:20px;">{englishTitle}</h2>
+                                <p style="margin:0 0 8px;">Hi <strong>{name}</strong>,</p>
+                                <p style="margin:0;">{englishBody}</p>
+                            </div>
+                            <p style="margin:24px 0;text-align:center;">
+                                <a href="{safeLink}" style="display:inline-block;padding:12px 20px;background-color:#be185d;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">{buttonText}</a>
+                            </p>
+                            <p style="margin:0;color:#475569;font-size:13px;">
+                                <span lang="vi">Nếu nút không hoạt động, hãy mở liên kết dưới đây.</span><br>
+                                <span lang="en">If the button doesn’t work, open the link below.</span><br>
+                                <a href="{safeLink}" style="color:#be185d;word-break:break-all;">{safeLink}</a>
+                            </p>
+                            <p style="margin:24px 0 0;color:#64748b;font-size:13px;">Đội ngũ WMP / The WMP Team</p>
+                        </div>
+                    </div>
+                </div>
+                """;
         }
     }
 }
