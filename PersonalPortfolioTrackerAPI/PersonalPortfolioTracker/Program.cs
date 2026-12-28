@@ -92,10 +92,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 var contextDb = context.HttpContext.RequestServices.GetRequiredService<PortfolioTrackerContext>();
                 var account = await contextDb.Investors.AsNoTracking()
                     .Where(i => i.ID == investorId && i.IsActivated && i.GoogleSubject != null)
-                    .Select(i => new { i.MfaRevision, MfaEnabled = i.MfaLastStep != null })
+                    .Select(i => new { i.MfaRevision, MfaEnabled = i.MfaLastStep != null, i.IsAdmin, i.Email, i.GoogleSubject })
                     .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
                 if (account == null || (account.MfaRevision ?? Guid.Empty) != revision ||
-                    (account.MfaEnabled && principal?.HasClaim("wmp_mfa", "totp") != true))
+                    (account.MfaEnabled && principal?.HasClaim("wmp_mfa", "totp") != true) ||
+                    (principal?.IsInRole("Admin") == true &&
+                     !AuthService.IsOwnerAdmin(account.IsAdmin, account.Email, account.GoogleSubject)))
                     context.Fail("This session is no longer valid. Sign in again.");
             }
         };

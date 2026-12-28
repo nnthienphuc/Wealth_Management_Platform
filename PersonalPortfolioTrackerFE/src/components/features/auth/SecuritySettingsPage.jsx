@@ -5,6 +5,7 @@ import axiosInstance from "../../../utils/axiosInstance";
 import { saveAuthSession } from "../../../utils/authSession";
 
 export default function SecuritySettingsPage() {
+  const linkedEmail = localStorage.getItem("email");
   const [enabled, setEnabled] = useState(null);
   const [step, setStep] = useState(null);
   const [setup, setSetup] = useState(null);
@@ -40,7 +41,9 @@ export default function SecuritySettingsPage() {
       setSetup(data);
       setStep("setup");
     } catch (err) {
-      setError(err.response?.data?.message || "Could not set up MFA. Try again.");
+      setError(err.response?.status >= 500
+        ? "Two-step verification is temporarily unavailable. Please try again later."
+        : err.response?.data?.message || "Could not set up MFA. Try again.");
     } finally {
       setBusy(false);
     }
@@ -92,8 +95,16 @@ export default function SecuritySettingsPage() {
 
         {step === "google" && (
           <div className="space-y-3">
-            <p className="text-sm text-slate-700">Confirm with your linked Google account to continue.</p>
-            {busy ? <p role="status">Verifying…</p> : <GoogleLogin onSuccess={startSetup} onError={() => setError("Google confirmation failed. Try again.")} shape="pill" />}
+            <p className="text-sm text-slate-700">Confirm your linked Google account before adding an authenticator.</p>
+            {busy ? <p role="status">Verifying…</p> : (
+              <GoogleLogin
+                onSuccess={startSetup}
+                onError={() => setError("Google confirmation failed. Try again.")}
+                login_hint={linkedEmail || undefined}
+                text="continue_with"
+                shape="pill"
+              />
+            )}
           </div>
         )}
 

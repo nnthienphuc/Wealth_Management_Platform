@@ -232,9 +232,14 @@ namespace PersonalPortfolioTracker.Services.AuthService
 
             if (sendWelcome) await SendWelcomeEmailAsync(investor);
 
-            return new LoginResponse(GenerateJwtToken(investor), investor.Email, investor.FullName,
-                investor.IsAdmin ? "Admin" : "Investor");
+            var role = IsOwnerAdmin(investor.IsAdmin, investor.Email, investor.GoogleSubject) ? "Admin" : "Investor";
+            return new LoginResponse(GenerateJwtToken(investor, role), investor.Email, investor.FullName, role);
         }
+
+        internal static bool IsOwnerAdmin(bool isAdmin, string email, string? googleSubject) =>
+            isAdmin &&
+            string.Equals(email, "nnthienphuc@gmail.com", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(googleSubject, "116832968446015521697", StringComparison.Ordinal);
 
         private async Task SaveAuthChangesAsync()
         {
@@ -262,7 +267,7 @@ namespace PersonalPortfolioTracker.Services.AuthService
             if (string.IsNullOrWhiteSpace(encodedKey) ||
                 !Convert.TryFromBase64String(encodedKey, key, out var written) || written != key.Length)
             {
-                throw new InvalidOperationException("Authentication:MfaEncryptionKey must be a Base64-encoded 32-byte key.");
+                throw new CryptographicException("Authentication:MfaEncryptionKey must be a Base64-encoded 32-byte key.");
             }
             try
             {
@@ -292,7 +297,7 @@ namespace PersonalPortfolioTracker.Services.AuthService
             return secret;
         }
 
-        private string GenerateJwtToken(Investors user)
+        private string GenerateJwtToken(Investors user, string role)
         {
             var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:Key"] ?? throw new InvalidOperationException("JWT key is missing.");
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
@@ -306,10 +311,7 @@ namespace PersonalPortfolioTracker.Services.AuthService
                 new Claim("wmp_auth_revision", (user.MfaRevision ?? Guid.Empty).ToString()),
                 new Claim("investorId", user.ID.ToString()),
                 new Claim("email", user.Email),
-                new Claim(
-    ClaimTypes.Role,
-    user.IsAdmin ? "Admin" : "Investor"
-)
+                new Claim(ClaimTypes.Role, role)
             };
 
             var token = new JwtSecurityToken(
