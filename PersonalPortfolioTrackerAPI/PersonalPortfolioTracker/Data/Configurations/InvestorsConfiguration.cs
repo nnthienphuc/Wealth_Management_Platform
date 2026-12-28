@@ -11,6 +11,11 @@ namespace PersonalPortfolioTracker.Data.Configurations
             builder.HasQueryFilter(t => !t.IsDeleted);
 
             builder.HasIndex(e => e.Email, "IX_Investors").IsUnique();
+            builder.HasIndex(e => e.GoogleSubject).IsUnique();
+            builder.HasIndex(e => e.MfaChallengeHash).IsUnique();
+            builder.Property(e => e.GoogleSubject).HasMaxLength(255).IsUnicode(false);
+            builder.Property(e => e.MfaChallengeHash).HasMaxLength(64).IsUnicode(false);
+            builder.Property(e => e.AuthVersion).IsRowVersion();
 
             builder.Property(e => e.ID)
                 .HasDefaultValueSql("(newid())")

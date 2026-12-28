@@ -254,6 +254,30 @@ namespace PersonalPortfolioTracker.Migrations
                         .HasColumnName("ID")
                         .HasDefaultValueSql("(newid())");
 
+                    b.Property<byte[]>("AuthVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("GoogleSubject")
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("MfaAttempts").HasColumnType("int");
+                    b.Property<DateTimeOffset?>("MfaChallengeExpiresAt").HasColumnType("datetimeoffset");
+
+                    b.Property<string>("MfaChallengeHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<long?>("MfaLastStep").HasColumnType("bigint");
+                    b.Property<Guid?>("MfaRevision").HasColumnType("uniqueidentifier");
+                    b.Property<DateTimeOffset?>("MfaLockedUntil").HasColumnType("datetimeoffset");
+                    b.Property<byte[]>("MfaSecret").HasColumnType("varbinary(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -302,6 +326,14 @@ namespace PersonalPortfolioTracker.Migrations
 
                     b.HasIndex(new[] { "Email" }, "IX_Investors")
                         .IsUnique();
+
+                    b.HasIndex("GoogleSubject")
+                        .IsUnique()
+                        .HasFilter("[GoogleSubject] IS NOT NULL");
+
+                    b.HasIndex("MfaChallengeHash")
+                        .IsUnique()
+                        .HasFilter("[MfaChallengeHash] IS NOT NULL");
 
                     b.ToTable("Investors");
                 });

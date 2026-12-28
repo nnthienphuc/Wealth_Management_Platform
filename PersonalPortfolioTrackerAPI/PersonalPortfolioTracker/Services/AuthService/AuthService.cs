@@ -1,390 +1,300 @@
 ﻿using Google.Apis.Auth;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using OtpNet;
 using PersonalPortfolioTracker.Common.Exceptions;
 using PersonalPortfolioTracker.Common.Helper;
+using PersonalPortfolioTracker.Data;
 using PersonalPortfolioTracker.Data.Entities;
-using PersonalPortfolioTracker.Data.Repositories;
 using PersonalPortfolioTracker.Models.Requests;
 using PersonalPortfolioTracker.Models.Responses;
 using PersonalPortfolioTracker.Services.EmailService;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace PersonalPortfolioTracker.Services.AuthService
 {
-    public class AuthService : IAuthService
+    public class AuthService(
+        PortfolioTrackerContext db, IConfiguration config,
+        EmailSenderService emailService, ILogger<AuthService> logger) : IAuthService
     {
-        private const string ActivationEmailSubject = "Kích hoạt tài khoản | Activate your account";
-        private const string ResetEmailSubject = "Đặt lại mật khẩu | Reset your password";
         private const string WelcomeEmailSubject = "Chào mừng bạn đến với WMP | Welcome to WMP";
-        private const string ActivationRequiredMessage = "Your account is not activated yet. Check your inbox for a new activation email. If it’s missing, check Spam or Junk.";
+        private readonly IConfiguration _config = config;
+        private readonly EmailSenderService _emailService = emailService;
+        private readonly ILogger<AuthService> _logger = logger;
 
-        private readonly IUnitOfWork _uow;
-        private readonly IConfiguration _config;
-        private readonly EmailSenderService _emailService;
-        private readonly ILogger<AuthService> _logger;
-
-        public AuthService(IUnitOfWork uow, IConfiguration config, EmailSenderService emailService, ILogger<AuthService> logger)
+        private async Task<GoogleJsonWebSignature.Payload> ValidateGoogleAsync(GoogleLoginRequest request)
         {
-            _uow = uow;
-            _config = config;
-            _emailService = emailService;
-            _logger = logger;
-        }
-
-        public async Task<bool> RegisterAsync(RegisterRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.FullName) || string.IsNullOrWhiteSpace(request.PasswordConfirmation))
-                throw new ArgumentException("Please fill full field to create new account.");
-
-            var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-
-            var isEmailExists = await _uow.Repository<Investors>()
-                .FindByCondition(i => i.Email == normalizedEmail).IgnoreQueryFilters().AnyAsync();
-
-            if (isEmailExists)
-                throw new InvalidOperationException("Email is being used by another user.");
-
-            if (request.Password.CompareTo(request.PasswordConfirmation) != 0)
-                throw new InvalidOperationException("Passwords are not match.");
-
-            var newInvestor = new Investors
-            {
-                Email = normalizedEmail,
-                FullName = request.FullName,
-                HashPassword = BCrypt.Net.BCrypt.HashPassword(request.Password),
-                CreatedAt = VietnamTime.Now(),
-                UpdatedAt = VietnamTime.Now(),
-                IsActivated = false,
-                IsDeleted = false,
-                IsAdmin = false,
-            };
-
-            _uow.Repository<Investors>().Create(newInvestor);
-
-            var success = await _uow.SaveAsync() > 0;
-
-            if (!success)
-                return false;
-
-            var token = GenerateActivationToken(newInvestor.ID);
-            var activationLink = BuildFrontendUrl("/activate", token);
-
-            var emailBody = CreateActivationEmailTemplate(newInvestor.FullName, activationLink);
-            await _emailService.SendEmailAsync(newInvestor.Email, ActivationEmailSubject, emailBody);
-
-            return true;
-        }
-
-        public async Task<LoginResponse> LoginAysnc(LoginRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-                throw new ArgumentException("Please fill full field to login.");
-
-            var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-
-            var existingInvestor = await _uow.Repository<Investors>()
-                .FindByCondition(i => i.Email == normalizedEmail, true).IgnoreQueryFilters().FirstOrDefaultAsync();
-
-            if (existingInvestor == null)
-                throw new KeyNotFoundException("Entered email is not available, please create new account to use our service.");
-
-            if (string.IsNullOrWhiteSpace(request.Password))
-                throw new ForbiddenException("Your account does not have a password set. Please log in with Google or set a new password using the \"Forgot Password\" feature.");
-
-            if (string.IsNullOrEmpty(existingInvestor.HashPassword))
-            {
-                throw new ForbiddenException("This account was created via Google. Please use Google Login or 'Forgot Password' to set a password.");
-            }
-
-            bool isValidPassword = BCrypt.Net.BCrypt.Verify(request.Password, existingInvestor.HashPassword);
-
-            if (!isValidPassword)
-                throw new UnauthorizedAccessException("Password is incorrect, please try again.");
-
-            if (existingInvestor.IsDeleted)
-                throw new ForbiddenException("Your account has been disabled. Please contact support.");
-
-            if (!existingInvestor.IsActivated)
-            {
-                var token = GenerateActivationToken(existingInvestor.ID);
-                var activationLink = BuildFrontendUrl("/activate", token);
-                var emailBody = CreateActivationEmailTemplate(existingInvestor.FullName, activationLink);
-                await _emailService.SendEmailAsync(existingInvestor.Email, ActivationEmailSubject, emailBody);
-
-                throw new ForbiddenException(ActivationRequiredMessage);
-            }
-
-            existingInvestor.LastLoginAt = VietnamTime.Now();
-
-            await _uow.SaveAsync();
-
-            return new LoginResponse(
-                GenerateJwtToken(existingInvestor),
-                existingInvestor.Email,
-                existingInvestor.FullName,
-                existingInvestor.IsAdmin ? "Admin" : "Investor"
-            );
-        }
-
-        public async Task<LoginResponse> GoogleLoginAsync(GoogleLoginRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.IDToken))
-                throw new ArgumentException("Missing Google id_token.");
-
             var clientId = _config["Authentication:Google:ClientId"]
-                           ?? throw new Exception("Google ClientId is missing");
+                ?? throw new InvalidOperationException("Google ClientId is missing.");
 
-            GoogleJsonWebSignature.Payload payload;
             try
             {
-                payload = await GoogleJsonWebSignature.ValidateAsync(
-                    request.IDToken,
-                    new GoogleJsonWebSignature.ValidationSettings
-                    {
-                        Audience = new[] { clientId }
-                    });
+                return await GoogleJsonWebSignature.ValidateAsync(request.IDToken,
+                    new GoogleJsonWebSignature.ValidationSettings { Audience = new[] { clientId } });
             }
-            catch
+            catch (InvalidJwtException)
             {
-                throw new UnauthorizedAccessException("Invalid Google token.");
+                throw new ForbiddenException("Google sign-in could not be verified.");
+            }
+        }
+
+        public async Task<GoogleSignInResponse> GoogleLoginAsync(GoogleLoginRequest request)
+        {
+            var payload = await ValidateGoogleAsync(request);
+            var email = payload.Email?.Trim().ToLowerInvariant();
+            if (!payload.EmailVerified || string.IsNullOrWhiteSpace(email) ||
+                email.Length > 50 || string.IsNullOrWhiteSpace(payload.Subject))
+            {
+                throw new ForbiddenException("A supported, verified Google email address is required.");
             }
 
-            var email = payload.Email;
-            if (string.IsNullOrWhiteSpace(email))
-                throw new UnauthorizedAccessException("Google account has no email.");
+            var investors = db.Set<Investors>().IgnoreQueryFilters();
+            var investor = await investors.SingleOrDefaultAsync(i => i.GoogleSubject == payload.Subject);
+            if (investor == null)
+            {
+                investor = await investors.SingleOrDefaultAsync(i => i.Email == email);
+                if (investor != null && (investor.GoogleSubject != null ||
+                    (!email.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) &&
+                     string.IsNullOrWhiteSpace(payload.HostedDomain))))
+                {
+                    throw new ForbiddenException("Contact support to link your existing WMP account safely.");
+                }
+            }
 
-            var investor = await _uow.Repository<Investors>().FindByCondition(i => i.Email == email, true).IgnoreQueryFilters().FirstOrDefaultAsync();
-
-            bool isNewUser = false;
+            if (investor?.IsDeleted == true)
+            {
+                throw new ForbiddenException("Your account has been disabled. Please contact support.");
+            }
 
             if (investor == null)
             {
-                isNewUser = true;
-
+                var name = string.IsNullOrWhiteSpace(payload.Name) ? email : payload.Name.Trim();
                 investor = new Investors
                 {
+                    ID = Guid.NewGuid(),
                     Email = email,
-                    FullName = string.IsNullOrWhiteSpace(payload.Name) ? email : payload.Name,
-                    HashPassword = null,                     // không cần password
-                    IsActivated = true,                         // Google thì cho active luôn
-                    IsDeleted = false,
+                    FullName = name.Length > 100 ? name[..100] : name,
                     CreatedAt = VietnamTime.Now(),
-                    UpdatedAt = VietnamTime.Now(),
-                    IsAdmin = false,
+                    UpdatedAt = VietnamTime.Now()
                 };
-
-                _uow.Repository<Investors>().Create(investor);
+                db.Add(investor);
             }
 
-            if (investor.IsDeleted)
-                throw new ForbiddenException("Your account has been disabled. Please contact support.");
+            investor.GoogleSubject = payload.Subject;
 
-            // nếu vì lý do gì đó IsActivated == false thì cho activate luôn
-            if (!investor.IsActivated)
+            if (investor.MfaLastStep != null)
             {
-                investor.IsActivated = true;
-                investor.UpdatedAt = VietnamTime.Now();
+                var challenge = await StartChallengeAsync(investor, enrollment: false);
+                return new GoogleSignInResponse(null, challenge);
             }
 
-            investor.LastLoginAt = VietnamTime.Now();
-
-            await _uow.SaveAsync();
-
-            if (isNewUser)
-            {
-                await SendWelcomeEmailAsync(investor);
-            }
-
-            return new LoginResponse
-            (
-                GenerateJwtToken(investor),
-                investor.Email,
-                investor.FullName,
-                investor.IsAdmin ? "Admin" : "Investor"
-            );
+            return new GoogleSignInResponse(await CompleteSignInAsync(investor), null);
         }
 
-        public async Task<bool> ChangePasswordAsync(ClaimsPrincipal user, ChangePasswordRequest dto)
+        public Task<bool> IsMfaEnabledAsync(Guid investorId) =>
+            db.Set<Investors>().AnyAsync(i => i.ID == investorId && i.MfaLastStep != null);
+
+        public async Task<MfaChallengeResponse> StartMfaSetupAsync(Guid investorId, GoogleLoginRequest request)
         {
-            var existingInvestor = await _uow.Repository<Investors>()
-                .FindByCondition(i => i.ID == (CurrentUserHelper.GetInvestorId(user)), true).FirstOrDefaultAsync();
+            var investor = await GetInvestorAsync(investorId);
+            if (investor.MfaLastStep != null)
+                throw new InvalidOperationException("MFA is already enabled.");
 
-            if (existingInvestor == null)
-                throw new UnauthorizedAccessException("Invalid account.");
-
-            var isValidPassword = BCrypt.Net.BCrypt.Verify(dto.OldPassword, existingInvestor.HashPassword);
-            if (!isValidPassword)
-                throw new InvalidOperationException("Old password is incorrect.");
-
-            if (!(dto.NewPassword.Equals(dto.NewPasswordConfirmation)))
-                throw new InvalidOperationException("New password does not match.");
-
-            var hashPassword = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
-            existingInvestor.HashPassword = hashPassword;
-
-            existingInvestor.UpdatedAt = VietnamTime.Now();
-
-            return await _uow.SaveAsync() > 0;
-        }
-
-        public async Task<bool> ResetPasswordAsync(ResetPasswordRequest request)
-        {
-            var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-
-            var existingInvestor = await _uow.Repository<Investors>()
-                .FindByCondition(i => i.Email == normalizedEmail).FirstOrDefaultAsync();
-
-            if (existingInvestor == null)
-                throw new KeyNotFoundException("Account not found.");
-
-            if (existingInvestor.IsDeleted)
-                throw new ForbiddenException("Your account has been disabled.");
-
-            if (!existingInvestor.IsActivated)
+            var payload = await ValidateGoogleAsync(request);
+            if (payload.Subject != investor.GoogleSubject || payload.IssuedAtTimeSeconds is not long issuedAt ||
+                issuedAt < DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeSeconds())
             {
-                var token = GenerateActivationToken(existingInvestor.ID);
-                var activationLink = BuildFrontendUrl("/activate", token);
-
-                var emailBody = CreateActivationEmailTemplate(existingInvestor.FullName, activationLink);
-                await _emailService.SendEmailAsync(existingInvestor.Email, ActivationEmailSubject, emailBody);
-
-                throw new ForbiddenException(ActivationRequiredMessage);
+                throw new ForbiddenException("Confirm with the same Google account to set up MFA.");
             }
 
-            var resetToken = GenerateResetPasswordToken(existingInvestor.ID);
-            var resetLink = BuildFrontendUrl("/confirm-reset-password", resetToken);
-            var resetBody = CreateEmailTemplate(
-                existingInvestor.FullName,
-                "Đặt lại mật khẩu",
-                "Bạn đã yêu cầu đặt lại mật khẩu. Dùng nút bên dưới để chọn mật khẩu mới. Nếu bạn không gửi yêu cầu này, bạn có thể bỏ qua email.",
-                "Reset your password",
-                "We received a request to reset your password. Use the button below to choose a new one. If you did not make this request, you can ignore this email.",
-                "Đặt lại mật khẩu / Reset password",
-                resetLink);
-
-            await _emailService.SendEmailAsync(existingInvestor.Email, ResetEmailSubject, resetBody);
-
-            return true;
+            return await StartChallengeAsync(investor, enrollment: true);
         }
 
-        public async Task<bool> ResetPasswordFromTokenAsync(string token, ResetPasswordConfirmationRequest dto)
+        private async Task<MfaChallengeResponse> StartChallengeAsync(Investors investor, bool enrollment)
         {
-            var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:Key"];
-            var handler = new JwtSecurityTokenHandler();
+            var now = DateTimeOffset.UtcNow;
+            EnsureMfaUnlocked(investor, now);
 
-            var tokenValidationParameters = new TokenValidationParameters
+            string? setupKey = null;
+            if (enrollment)
             {
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-                ValidateIssuer = false,
-                ValidateAudience = false,
-                ValidateLifetime = true
-            };
+                var secret = RandomNumberGenerator.GetBytes(20);
+                investor.MfaSecret = ProtectSecret(secret, investor.ID);
+                setupKey = Base32Encoding.ToString(secret);
+                CryptographicOperations.ZeroMemory(secret);
+            }
 
+            var challenge = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            investor.MfaChallengeHash = HashChallenge(challenge);
+            investor.MfaChallengeExpiresAt = now.AddMinutes(5);
+            await SaveAuthChangesAsync();
+            return new MfaChallengeResponse(challenge, setupKey, investor.Email);
+        }
+
+        public async Task<LoginResponse> VerifyMfaAsync(MfaVerificationRequest request, Guid? enrollmentInvestorId = null)
+        {
+            var challengeHash = HashChallenge(request.Challenge);
+            var investor = await db.Set<Investors>().SingleOrDefaultAsync(i => i.MfaChallengeHash == challengeHash);
+            var now = DateTimeOffset.UtcNow;
+            var enrollment = enrollmentInvestorId.HasValue;
+            if (investor?.MfaSecret == null || investor.MfaChallengeExpiresAt == null ||
+                investor.MfaChallengeExpiresAt <= now ||
+                (enrollment ? investor.ID != enrollmentInvestorId || investor.MfaLastStep != null : investor.MfaLastStep == null))
+            {
+                throw new InvalidOperationException("This verification request expired or is no longer valid. Start again.");
+            }
+
+            investor.MfaLastStep = await CheckMfaCodeAsync(investor, request.Code);
+            if (enrollment) investor.MfaRevision = Guid.NewGuid();
+            ClearChallenge(investor);
+            return await CompleteSignInAsync(investor);
+        }
+
+        public async Task<LoginResponse> DisableMfaAsync(Guid investorId, string code)
+        {
+            var investor = await GetInvestorAsync(investorId);
+            if (investor.MfaLastStep == null || investor.MfaSecret == null)
+                throw new InvalidOperationException("MFA is already disabled.");
+
+            await CheckMfaCodeAsync(investor, code);
+            investor.MfaSecret = null;
+            investor.MfaLastStep = null;
+            investor.MfaRevision = Guid.NewGuid();
+            ClearChallenge(investor);
+            return await CompleteSignInAsync(investor);
+        }
+
+        private async Task<Investors> GetInvestorAsync(Guid investorId) =>
+            await db.Set<Investors>().SingleOrDefaultAsync(i => i.ID == investorId)
+                ?? throw new UnauthorizedAccessException("Account is unavailable.");
+
+        private async Task<long> CheckMfaCodeAsync(Investors investor, string code)
+        {
+            var now = DateTimeOffset.UtcNow;
+            EnsureMfaUnlocked(investor, now);
+            var secret = UnprotectSecret(investor.MfaSecret!, investor.ID);
             try
             {
-                var principal = handler.ValidateToken(token, tokenValidationParameters, out var validatedToken);
-                var investorIdClaim = principal.FindFirst("investorId");
-                if (investorIdClaim == null)
-                    throw new UnauthorizedAccessException("Invalid or expired token.");
-
-                var investorId = Guid.Parse(investorIdClaim.Value);
-                var investor = await _uow.Repository<Investors>()
-                    .FindByCondition(i => i.ID == investorId, true).FirstOrDefaultAsync();
-                if (investor == null)
-                    throw new KeyNotFoundException("Account not found.");
-
-                if (investor.IsDeleted)
-                    throw new ForbiddenException("Your account has been disabled.");
-
-                if (!(dto.NewPassword.Equals(dto.NewPasswordConfirmation)))
-                    throw new ArgumentException("New password does not match.");
-
-                var purpose = principal.FindFirst("purpose")?.Value;
-                if (purpose != "reset_password") throw new UnauthorizedAccessException("Invalid token purpose.");
-
-                investor.HashPassword = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
-                investor.UpdatedAt = VietnamTime.Now();
-
-                return await _uow.SaveAsync() > 0;
+                if (new Totp(secret).VerifyTotp(code, out var step, new VerificationWindow(previous: 1)) &&
+                    !(investor.MfaLastStep >= step))
+                {
+                    return step;
+                }
             }
-            catch
+            finally
             {
-                throw;
+                CryptographicOperations.ZeroMemory(secret);
+            }
+
+            investor.MfaAttempts++;
+            if (investor.MfaAttempts >= 5)
+            {
+                investor.MfaLockedUntil = now.AddMinutes(5);
+                investor.MfaChallengeHash = null;
+                investor.MfaChallengeExpiresAt = null;
+            }
+            await SaveAuthChangesAsync();
+            throw new ForbiddenException(investor.MfaLockedUntil != null
+                ? "Too many verification attempts. Wait a few minutes before trying again."
+                : "The verification code is invalid or has already been used. Try the next code.");
+        }
+
+        private static void EnsureMfaUnlocked(Investors investor, DateTimeOffset now)
+        {
+            if (investor.MfaLockedUntil > now)
+                throw new ForbiddenException("Too many verification attempts. Wait a few minutes before trying again.");
+
+            if (investor.MfaLockedUntil != null)
+            {
+                investor.MfaLockedUntil = null;
+                investor.MfaAttempts = 0;
             }
         }
 
-        public async Task<bool> ActivateAccountAsync(string token)
+        private static void ClearChallenge(Investors investor)
         {
-            var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:Key"];
+            investor.MfaAttempts = 0;
+            investor.MfaChallengeHash = null;
+            investor.MfaChallengeExpiresAt = null;
+        }
 
-            var handler = new JwtSecurityTokenHandler();
-
-            var tokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-                ValidateIssuer = false,
-                ValidateAudience = false,
-                ValidateLifetime = true
-            };
-
-            var principal = handler.ValidateToken(token, tokenValidationParameters, out var validatedToken);
-            var investorIdClaim = principal.FindFirst("investorId");
-            if (investorIdClaim == null)
-                throw new UnauthorizedAccessException("Invalid or expired token.");
-
-            var investorId = Guid.Parse(investorIdClaim.Value);
-            var investor = await _uow.Repository<Investors>().FindByCondition(i => i.ID == investorId, true).FirstOrDefaultAsync();
-            if (investor == null)
-                throw new KeyNotFoundException("Account not found.");
-
-            if (investor.IsActivated)
-                throw new InvalidOperationException("Account is already activated.");
-
+        private async Task<LoginResponse> CompleteSignInAsync(Investors investor)
+        {
+            var sendWelcome = !investor.IsActivated;
             investor.IsActivated = true;
-            investor.UpdatedAt = VietnamTime.Now();
+            investor.LastLoginAt = VietnamTime.Now();
+            await SaveAuthChangesAsync();
 
-            var success = await _uow.SaveAsync() > 0;
+            if (sendWelcome) await SendWelcomeEmailAsync(investor);
 
-            if (success)
-            {
-                await SendWelcomeEmailAsync(investor);
-            }
-
-            return success;
+            return new LoginResponse(GenerateJwtToken(investor), investor.Email, investor.FullName,
+                investor.IsAdmin ? "Admin" : "Investor");
         }
 
-        private string GenerateResetPasswordToken(Guid investorId)
+        private async Task SaveAuthChangesAsync()
         {
-            var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:Key"];
-            var expireMinutes = 15;
-
-            var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-
-            var claims = new[]
+            try
             {
-                new Claim("investorId", investorId.ToString()),
-                new Claim("purpose", "reset_password")
-            };
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException("This sign-in request changed. Start again with Google.");
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                throw new InvalidOperationException("This sign-in request changed. Start again with Google.");
+            }
+        }
 
-            var token = new JwtSecurityToken(
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(expireMinutes),
-                signingCredentials: credentials
-            );
+        private static string HashChallenge(string challenge) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.ASCII.GetBytes(challenge)));
 
-            return new JwtSecurityTokenHandler().WriteToken(token);
+        private AesGcm CreateSecretProtector()
+        {
+            var encodedKey = _config["Authentication:MfaEncryptionKey"];
+            var key = new byte[32];
+            if (string.IsNullOrWhiteSpace(encodedKey) ||
+                !Convert.TryFromBase64String(encodedKey, key, out var written) || written != key.Length)
+            {
+                throw new InvalidOperationException("Authentication:MfaEncryptionKey must be a Base64-encoded 32-byte key.");
+            }
+            try
+            {
+                return new AesGcm(key, 16);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(key);
+            }
+        }
+
+        private byte[] ProtectSecret(byte[] secret, Guid investorId)
+        {
+            using var protector = CreateSecretProtector();
+            var payload = new byte[12 + 16 + secret.Length];
+            var nonce = payload.AsSpan(0, 12);
+            RandomNumberGenerator.Fill(nonce);
+            protector.Encrypt(nonce, secret, payload.AsSpan(28), payload.AsSpan(12, 16), investorId.ToByteArray());
+            return payload;
+        }
+
+        private byte[] UnprotectSecret(byte[] payload, Guid investorId)
+        {
+            using var protector = CreateSecretProtector();
+            var secret = new byte[payload.Length - 28];
+            protector.Decrypt(payload.AsSpan(0, 12), payload.AsSpan(28), payload.AsSpan(12, 16), secret, investorId.ToByteArray());
+            return secret;
         }
 
         private string GenerateJwtToken(Investors user)
         {
-            var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:Key"];
+            var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY") ?? _config["Jwt:Key"] ?? throw new InvalidOperationException("JWT key is missing.");
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
             var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
@@ -392,6 +302,8 @@ namespace PersonalPortfolioTracker.Services.AuthService
             {
                 new Claim(JwtRegisteredClaimNames.Sub, user.Email),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim("wmp_mfa", user.MfaLastStep != null ? "totp" : "off"),
+                new Claim("wmp_auth_revision", (user.MfaRevision ?? Guid.Empty).ToString()),
                 new Claim("investorId", user.ID.ToString()),
                 new Claim("email", user.Email),
                 new Claim(
@@ -409,37 +321,6 @@ namespace PersonalPortfolioTracker.Services.AuthService
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
-        }
-
-        private string GenerateActivationToken(Guid investorId)
-        {
-            var jwtKey = Environment.GetEnvironmentVariable("JWT_SECRET_KEY")
-                      ?? _config["Jwt:Key"]
-                      ?? throw new Exception("JWT key is missing");
-
-            var jwtIssuer = _config["Jwt:Issuer"];
-            var jwtAudience = _config["Jwt:Audience"];
-            var expireMinutes = int.Parse(_config["Jwt:ExpireMinutes"] ?? "60");
-
-            var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));
-            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-
-            var claims = new[] { new Claim("investorId", investorId.ToString()) };
-
-            var token = new JwtSecurityToken(
-                issuer: jwtIssuer,
-                audience: jwtAudience,
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(expireMinutes),
-                signingCredentials: credentials
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
-        }
-
-        private string BuildFrontendUrl(string path, string token)
-        {
-            return $"{GetFrontendBaseUrl()}{path}?token={WebUtility.UrlEncode(token)}";
         }
 
         private string GetFrontendBaseUrl()
@@ -465,18 +346,6 @@ namespace PersonalPortfolioTracker.Services.AuthService
             {
                 _logger.LogWarning("Welcome email failed ({ErrorType}). The account remains activated.", ex.GetType().Name);
             }
-        }
-
-        private static string CreateActivationEmailTemplate(string fullName, string link)
-        {
-            return CreateEmailTemplate(
-                fullName,
-                "Kích hoạt tài khoản",
-                "Dùng nút bên dưới để xác nhận địa chỉ email và kích hoạt tài khoản WMP của bạn.",
-                "Activate your account",
-                "Use the button below to confirm your email address and activate your WMP account.",
-                "Kích hoạt tài khoản / Activate account",
-                link);
         }
 
         private static string CreateWelcomeEmailTemplate(string fullName, string appUrl)

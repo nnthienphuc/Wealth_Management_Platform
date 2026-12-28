@@ -3,13 +3,8 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 // --- Auth Features ---
-import LoginPage from "./components/features/auth/LoginPage";
-import RegisterPage from "./components/features/auth/RegisterPage";
-import ForgotPasswordPage from "./components/features/auth/ForgotPasswordPage";
-import ChangePasswordPage from "./components/features/auth/ChangePasswordPage";
-import ActivateAccountPage from "./components/features/auth/ActivateAccountPage";
-import ConfirmResetPasswordPage from "./components/features/auth/ConfirmResetPasswordPage";
 import LandingPage from "./components/features/landing/LandingPage";
+import SecuritySettingsPage from "./components/features/auth/SecuritySettingsPage";
 
 // --- Portfolio Features ---
 import InvestorHomePage from "./components/features/portfolio/InvestorHomePage";
@@ -20,7 +15,6 @@ import TransactionPage from "./components/features/portfolio/TransactionPage";
 import TickerTypePage from "./components/features/portfolio/TickerTypePage";
 
 // --- Shared Components & Layouts ---
-import PublicRoute from "./components/shared/PublicRoute";
 import PrivateRoute from "./components/shared/PrivateRoute";
 import AdminRoute from "./components/shared/AdminRoute";
 import InvestorLayout from "./components/shared/InvestorLayout";
@@ -29,49 +23,11 @@ function App() {
   return (
     <>
       <Routes>
-        {/* Auth routes */}
-        <Route
-          path="/login"
-          element={
-            <PublicRoute>
-              <LoginPage />
-            </PublicRoute>
-          }
-        />
         <Route path="/" element={<LandingPage />} />
         <Route path="/landing" element={<LandingPage />} />
-        <Route
-          path="/register"
-          element={
-            <PublicRoute>
-              <RegisterPage />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/forgot-password"
-          element={
-            <PublicRoute>
-              <ForgotPasswordPage />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/activate"
-          element={
-            <PublicRoute>
-              <ActivateAccountPage />
-            </PublicRoute>
-          }
-        />
-        <Route
-          path="/confirm-reset-password"
-          element={
-            <PublicRoute>
-              <ConfirmResetPasswordPage />
-            </PublicRoute>
-          }
-        />
+        {["login", "register", "forgot-password", "activate", "confirm-reset-password"].map((path) => (
+          <Route key={path} path={`/${path}`} element={<Navigate to="/?signin=1" replace />} />
+        ))}
 
         {/* Protected investor routes */}
         <Route
@@ -83,7 +39,8 @@ function App() {
           }
         >
           <Route index element={<InvestorHomePage />} />
-          <Route path="change-password" element={<ChangePasswordPage />} />
+          <Route path="settings/security" element={<SecuritySettingsPage />} />
+          <Route path="change-password" element={<Navigate to="/investor" replace />} />
           <Route path="tickers" element={<TickerPage />} />
           <Route
             path="ticker-types"

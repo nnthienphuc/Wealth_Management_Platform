@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import GoogleSignInDialog from "../auth/GoogleSignInDialog";
 import {
   ArrowUpRight,
   LayoutDashboard,
@@ -34,7 +36,6 @@ const translations = {
   en: {
     navbar: {
       login: "Login",
-      register: "Register",
       dashboard: "Go to Dashboard",
       sections: "Page sections",
       features: "Features",
@@ -181,7 +182,6 @@ const translations = {
   vi: {
     navbar: {
       login: "Đăng nhập",
-      register: "Đăng ký",
       dashboard: "Vào bảng tổng quan",
       sections: "Các mục trên trang",
       features: "Tính năng",
@@ -348,6 +348,7 @@ const OptimizedImage = ({ src, alt, className }) => (
 );
 
 export default function LandingPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [language, setLanguage] = useState(() => {
     const savedLanguage = localStorage.getItem("landing_language");
 
@@ -360,6 +361,7 @@ export default function LandingPage() {
 
   const isLoggedIn = !!localStorage.getItem("token");
   const text = translations[language];
+  const showSignIn = !isLoggedIn && searchParams.get("signin") === "1";
   const sectionLinks = [
     { id: "features", label: text.navbar.features },
     { id: "getting-started", label: text.navbar.guide },
@@ -492,38 +494,23 @@ export default function LandingPage() {
               {text.navbar.dashboard}
             </a>
           ) : (
-            <div className="flex items-center gap-1.5 sm:gap-3 md:gap-4">
-              <a
-                href="/login"
-                className="
-      whitespace-nowrap rounded-full
-      px-2 py-2
-      text-xs font-semibold text-slate-300
-      transition hover:bg-white/5 hover:text-white
-      sm:px-3 md:text-sm
-    "
-              >
-                {text.navbar.login}
-              </a>
-
-              <a
-                href="/register"
-                className="
-      whitespace-nowrap rounded-full
-      bg-gradient-to-r from-pink-500 to-rose-500
-      px-3 py-2
-      text-xs font-bold text-white
-      shadow-[0_0_20px_rgba(236,72,153,0.3)]
-      transition-all hover:scale-105
-      sm:px-4 md:px-6 md:text-sm
-    "
-              >
-                {text.navbar.register}
-              </a>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSearchParams((params) => { params.set("signin", "1"); return params; })}
+              className="whitespace-nowrap rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-3 py-2 text-xs font-bold text-white shadow-[0_0_20px_rgba(236,72,153,0.3)] transition-colors hover:from-pink-600 hover:to-rose-600 sm:px-4 md:px-6 md:text-sm"
+            >
+              {text.navbar.login}
+            </button>
           )}
         </div>
       </header>
+
+      {showSignIn && (
+        <GoogleSignInDialog language={language} onClose={() => setSearchParams((params) => {
+          params.delete("signin");
+          return params;
+        }, { replace: true })} />
+      )}
 
       {/* HERO SECTION */}
       <header className="relative px-6 pb-12 pt-14 text-center md:pb-16 md:pt-24">

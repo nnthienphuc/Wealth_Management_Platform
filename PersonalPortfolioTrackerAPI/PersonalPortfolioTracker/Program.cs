@@ -77,6 +77,28 @@ builder.Services.AddCors(options =>
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var principal = context.Principal;
+                if (!Guid.TryParse(principal?.FindFirst("investorId")?.Value, out var investorId) ||
+                    !Guid.TryParse(principal?.FindFirst("wmp_auth_revision")?.Value, out var revision))
+                {
+                    context.Fail("A current Google sign-in is required.");
+                    return;
+                }
+
+                var contextDb = context.HttpContext.RequestServices.GetRequiredService<PortfolioTrackerContext>();
+                var account = await contextDb.Investors.AsNoTracking()
+                    .Where(i => i.ID == investorId && i.IsActivated && i.GoogleSubject != null)
+                    .Select(i => new { i.MfaRevision, MfaEnabled = i.MfaLastStep != null })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+                if (account == null || (account.MfaRevision ?? Guid.Empty) != revision ||
+                    (account.MfaEnabled && principal?.HasClaim("wmp_mfa", "totp") != true))
+                    context.Fail("This session is no longer valid. Sign in again.");
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,

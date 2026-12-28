@@ -2,22 +2,11 @@
 
 namespace PersonalPortfolioTracker.Models.Requests
 {
-    public record LoginRequest([Required, StringLength(50)] string Email,
-        [Required, StringLength(100, MinimumLength = 6)] string Password);
-    
-    public record GoogleLoginRequest([Required] string IDToken);
+    public record GoogleLoginRequest([Required, StringLength(8192)] string IDToken);
 
-    public record RegisterRequest([Required, StringLength(50)] string Email,
-        [Required, StringLength(100)] string FullName,
-        [Required, StringLength(100, MinimumLength = 6)] string Password,
-        [Required, StringLength(100, MinimumLength = 6)] string PasswordConfirmation);
+    public record MfaVerificationRequest(
+        [Required, RegularExpression("^[0-9A-F]{64}$")] string Challenge,
+        [Required, RegularExpression("^[0-9]{6}$")] string Code);
 
-    public record ChangePasswordRequest([Required, StringLength(100, MinimumLength = 6)] string OldPassword,
-        [Required, StringLength(100, MinimumLength = 6)] string NewPassword,
-        [Required, StringLength(100, MinimumLength = 6)] string NewPasswordConfirmation);
-
-    public record ResetPasswordRequest([Required, StringLength(50)] string Email);
-
-    public record ResetPasswordConfirmationRequest([Required, StringLength(100, MinimumLength = 6)] string NewPassword,
-        [Required, StringLength(100, MinimumLength = 6)] string NewPasswordConfirmation);
+    public record DisableMfaRequest([Required, RegularExpression("^[0-9]{6}$")] string Code);
 }

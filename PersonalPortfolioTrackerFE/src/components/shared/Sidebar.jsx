@@ -6,13 +6,13 @@ import {
   Briefcase,
   LineChart,
   ArrowRightLeft,
-  LockKeyhole,
   LogOut,
   UserRound,
   Menu,
   X,
   Info,
   Tags,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -104,13 +104,7 @@ export default function Sidebar() {
 
     {
       section: "Settings",
-      items: [
-        {
-          label: "Change Password",
-          path: "/investor/change-password",
-          icon: <LockKeyhole size={18} />,
-        },
-      ],
+      items: [{ label: "Security", path: "/investor/settings/security", icon: <ShieldCheck size={18} /> }],
     },
 
     ...(isAdmin

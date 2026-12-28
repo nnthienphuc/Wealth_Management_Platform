@@ -1,78 +1,43 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PersonalPortfolioTracker.Common.Controller;
+using PersonalPortfolioTracker.Common.Helper;
 using PersonalPortfolioTracker.Models.Requests;
 using PersonalPortfolioTracker.Services.AuthService;
 
 namespace PersonalPortfolioTracker.Controllers
 {
-    public class AuthController : BaseController
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public class AuthController(IAuthService service) : BaseController
     {
-        private readonly IAuthService _service;
-
-        public AuthController(IAuthService service)
-        {
-            _service = service ?? throw new ArgumentNullException(nameof(service));
-        }
-
-        [AllowAnonymous]
-        [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] RegisterRequest dto)
-        {
-            await _service.RegisterAsync(dto);
-
-            return Ok(new { message = "Registration successful. Check your inbox for the activation email. If it’s missing, check Spam or Junk." });
-        }
-
-        [AllowAnonymous]
-        [HttpGet("activate")]
-        public async Task<IActionResult> ActivateAccount([FromQuery] string token)
-        {
-            await _service.ActivateAccountAsync(token);
-            return Ok(new { message = "Congratulation! Your account is activated successfully." });
-        }
-
-        [AllowAnonymous]
-        [HttpPost("login")]
-        public async Task<IActionResult> Login(LoginRequest dto)
-        {
-            var result = await _service.LoginAysnc(dto);
-            return Ok(result);
-        }
-
         [AllowAnonymous]
         [HttpPost("google-login")]
-        public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest dto)
+        public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request)
         {
-            var result = await _service.GoogleLoginAsync(dto);
-            return Ok(result);
-        }
-
-
-        [HttpPost("change-password")]
-        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest dto)
-        {
-            await _service.ChangePasswordAsync(User, dto);
-
-            return Ok(new { message = "Change password successfully." });
+            return Ok(await service.GoogleLoginAsync(request));
         }
 
         [AllowAnonymous]
-        [HttpPost("reset-password")]
-        public async Task<IActionResult> ResetPassord([FromBody] ResetPasswordRequest dto)
+        [HttpPost("verify-mfa")]
+        public async Task<IActionResult> VerifyMfa([FromBody] MfaVerificationRequest request)
         {
-            await _service.ResetPasswordAsync(dto);
-
-            return Ok(new { message = "Check your inbox for the password reset email. If it’s missing, check Spam or Junk." });
+            return Ok(await service.VerifyMfaAsync(request));
         }
 
-        [AllowAnonymous]
-        [HttpPost("confirm-reset-password")]
-        public async Task<IActionResult> ConfirmResetPassword([FromQuery] string token, [FromBody] ResetPasswordConfirmationRequest dto)
-        {
-            await _service.ResetPasswordFromTokenAsync(token, dto);
+        [HttpGet("mfa")]
+        public async Task<IActionResult> GetMfaStatus() =>
+            Ok(new { enabled = await service.IsMfaEnabledAsync(CurrentUserHelper.GetInvestorId(User)) });
 
-            return Ok(new { message = "Reset password successfully, please login to use our service." });
-        }
+        [HttpPost("mfa/setup")]
+        public async Task<IActionResult> StartMfaSetup([FromBody] GoogleLoginRequest request) =>
+            Ok(await service.StartMfaSetupAsync(CurrentUserHelper.GetInvestorId(User), request));
+
+        [HttpPost("mfa/enable")]
+        public async Task<IActionResult> EnableMfa([FromBody] MfaVerificationRequest request) =>
+            Ok(await service.VerifyMfaAsync(request, CurrentUserHelper.GetInvestorId(User)));
+
+        [HttpPost("mfa/disable")]
+        public async Task<IActionResult> DisableMfa([FromBody] DisableMfaRequest request) =>
+            Ok(await service.DisableMfaAsync(CurrentUserHelper.GetInvestorId(User), request.Code));
     }
 }
