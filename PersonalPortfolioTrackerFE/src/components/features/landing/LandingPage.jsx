@@ -170,7 +170,7 @@ const translations = {
     },
 
     footer: {
-      copyright: "© 2026 Nguyễn Ngọc Thiên Phúc. All rights reserved.",
+      copyright: "Nguyễn Ngọc Thiên Phúc. All rights reserved.",
       sources: "Market data: VPS Securities and Binance public market data.",
       disclaimer:
         "Delayed data. For informational purposes only. Not investment advice.",
@@ -317,7 +317,7 @@ const translations = {
     },
 
     footer: {
-      copyright: "© 2026 Nguyễn Ngọc Thiên Phúc. Mọi quyền được bảo lưu.",
+      copyright: "Nguyễn Ngọc Thiên Phúc. Mọi quyền được bảo lưu.",
       sources:
         "Nguồn dữ liệu thị trường: VPS Securities và dữ liệu thị trường công khai của Binance.",
       disclaimer:
@@ -813,7 +813,7 @@ export default function LandingPage() {
       {/* FOOTER */}
       <footer className="mt-20 border-t border-white/5 bg-slate-900/50 py-8">
         <div className="container mx-auto px-6 text-center">
-          <p className="mb-2 text-sm text-slate-400">{text.footer.copyright}</p>
+          <p className="mb-2 text-sm text-slate-400">© {new Date().getFullYear()} {text.footer.copyright}</p>
 
           <p className="text-xs leading-relaxed text-slate-400">
             {text.footer.sources}

@@ -342,7 +342,7 @@ export default function Sidebar() {
               Wealth Management Platform
             </span>
             <br />
-            © 2026 Nguyễn Ngọc Thiên Phúc.
+            © {new Date().getFullYear()} Nguyễn Ngọc Thiên Phúc.
             <br />
             <span style={{ fontSize: 9, opacity: 0.8 }}>
               Data is delayed. For informational purposes only.
