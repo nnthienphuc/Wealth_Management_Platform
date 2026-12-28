@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import axiosInstance from "../../../utils/axiosInstance";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
+import AuthPageLayout from "./AuthPageLayout";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -36,7 +37,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-pink-50 p-4">
+    <AuthPageLayout>
       <div className="max-w-md w-full bg-white rounded-[2rem] shadow-2xl p-8 transform transition-all">
         <h2 className="text-2xl font-bold text-center text-pink-600 mb-6 tracking-wide">
           Forgot password
@@ -76,6 +77,6 @@ export default function ForgotPasswordPage() {
           </div>
         </form>
       </div>
-    </div>
+    </AuthPageLayout>
   );
 }
