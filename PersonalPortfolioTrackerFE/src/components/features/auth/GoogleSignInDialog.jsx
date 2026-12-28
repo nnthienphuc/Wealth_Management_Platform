@@ -6,13 +6,13 @@ import { saveAuthSession } from "../../../utils/authSession";
 
 const copy = {
   en: {
-    title: "Sign in to WMP", google: "Continue with Google, then verify with your authenticator.",
+    title: "Sign in to WMP", google: "Continue with Google. If you’ve enabled two-step verification, have your authenticator ready.",
     code: "6-digit authenticator code",
     verify: "Verify and sign in", wait: "Verifying…", retry: "Start again", close: "Close",
     error: "Sign-in could not be verified. Please try again.", help: "Get help",
   },
   vi: {
-    title: "Đăng nhập WMP", google: "Đăng nhập bằng Google, sau đó xác thực bằng ứng dụng Authenticator.",
+    title: "Đăng nhập WMP", google: "Tiếp tục với Google. Nếu đã bật xác thực hai bước, hãy mở ứng dụng Authenticator.",
     code: "Mã xác thực 6 chữ số",
     verify: "Xác thực và đăng nhập", wait: "Đang xác thực…", retry: "Bắt đầu lại", close: "Đóng",
     error: "Không thể xác thực đăng nhập. Vui lòng thử lại.", help: "Cần hỗ trợ?",
@@ -93,9 +93,11 @@ export default function GoogleSignInDialog({ language, onClose }) {
       </div>
 
       {!challenge ? (
-        <div className="mt-4 space-y-4">
+        <div className="mt-4 space-y-4 text-center">
           <p className="text-sm text-slate-300">{text.google}</p>
-          {busy ? <p role="status">{text.wait}</p> : <GoogleLogin onSuccess={startGoogleSignIn} onError={() => setError(text.error)} locale={language} shape="pill" />}
+          <div className="flex justify-center">
+            {busy ? <p role="status">{text.wait}</p> : <GoogleLogin onSuccess={startGoogleSignIn} onError={() => setError(text.error)} locale={language} shape="pill" />}
+          </div>
         </div>
       ) : (
         <form onSubmit={verify} className="mt-4 space-y-4">
